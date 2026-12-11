@@ -800,8 +800,9 @@
         <div class="bg-white/95 dark:bg-navy-900/95 rounded-3xl p-6 border border-slate-200/90 dark:border-navy-800 shadow-lg space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300">Bukti Dukung BKD Penguji</span>
-              <h2 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">Rekapitulasi Mahasiswa Diuji (Sempro, Sidang KIT & Ujian Komprehensif)</h2>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300">Bukti Dukung BKD Penguji & Verifikasi Revisi</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">Rekapitulasi Mahasiswa KIT / Skripsi Diuji (Sempro, Sidang KIT & Ujian Komprehensif)</h2>
+              <p class="text-xs text-slate-500">Tersinkronisasi langsung dengan unggahan dokumen revisi & pengesahan sidang dari dasbor mahasiswa.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="exportExaminedCSV()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
@@ -823,6 +824,7 @@
                   <th class="py-3 px-4">NIT & Nama</th>
                   <th class="py-3 px-4">Jenis Ujian</th>
                   <th class="py-3 px-4">Judul KIT / Kompetensi</th>
+                  <th class="py-3 px-4 text-center">Dokumen Revisi KIT / Skripsi</th>
                   <th class="py-3 px-4 text-center">Nilai Rata-rata</th>
                   <th class="py-3 px-4 text-center">Status</th>
                   <th class="py-3 px-4 text-right">Aksi</th>
@@ -831,6 +833,18 @@
               <tbody id="examined-students-tbody" class="divide-y divide-slate-100 dark:divide-navy-800 text-xs sm:text-sm"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Daftar Dokumen Revisi & Pengesahan Sidang yang Dikirim Mahasiswa -->
+        <div class="bg-white/95 dark:bg-navy-900/95 rounded-3xl p-6 border border-slate-200/90 dark:border-navy-800 shadow-lg space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-brass-500/15 text-brass-600 dark:text-brass-400">Sinkronisasi Logbook Sidang Mahasiswa</span>
+              <h3 class="text-base font-extrabold text-navy-900 dark:text-white mt-1.5">Dokumen Revisi & Berita Acara Sidang KIT / Skripsi Masuk</h3>
+              <p class="text-xs text-slate-500">Klik tautan berkas untuk meninjau dokumen revisi yang diunggah mahasiswa dan melakukan pengesahan.</p>
+            </div>
+          </div>
+          <div id="lecturer-sidang-revisions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </div>
 
@@ -1009,15 +1023,10 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Pengalih Cepat Pembelajaran <-> KIT/Skripsi -->
-            <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800">
-              <button type="button" id="btn-stu-mode-pembelajaran" onclick="applyStudentPortalMode('pembelajaran')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-ocean-600 text-white shadow-xs transition-all">
-                Pembelajaran
-              </button>
-              <button type="button" id="btn-stu-mode-kit" onclick="applyStudentPortalMode('kit')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-navy-800 transition-all">
-                KIT / Skripsi
-              </button>
-            </div>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-ocean-600"></i>
+              <span>Akses Terkunci Sesuai Pilihan Login</span>
+            </span>
 
             <button onclick="logoutUser()" class="px-4 py-2.5 rounded-2xl bg-rose-600/10 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-300 border border-rose-600/25 text-xs font-bold transition-all flex items-center gap-1.5">
               <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -1385,11 +1394,73 @@
 
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Unggah Draft KIT (.pdf / .doc / .docx)</label>
-              <input type="file" accept=".pdf,.doc,.docx" onchange="handleGuidanceFile(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy-900 file:text-white" />
+              <input id="stu-guid-file" type="file" accept=".pdf,.doc,.docx" onchange="handleGuidanceFile(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy-900 file:text-white" />
+              <p id="stu-guid-file-hint" class="text-[11px] text-slate-400 mt-1">Pilih berkas draft KIT/Skripsi agar terhubung langsung ke dasbor dosen pembimbing.</p>
             </div>
 
             <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-seafoam-600 to-ocean-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-md transition-all">
               Kirim Logbook Bimbingan ke Dosen Pembimbing
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 bg-white/95 dark:bg-navy-900/95 rounded-3xl p-6 border border-slate-200/90 dark:border-navy-800 shadow-lg space-y-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white">Riwayat Kartu Kendali Bimbingan & Catatan Revisi Dosen</h3>
+            <p class="text-xs text-slate-500">Status ACC dan arahan perbaikan dari dosen pembimbing diperbarui real-time.</p>
+          </div>
+          <div id="student-guidance-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- TAB 2 MAHASISWA (KIT/SKRIPSI): LOGBOOK SIDANG KIT / SKRIPSI         -->
+      <!-- =================================================================== -->
+      <div id="stu-panel-sidang" class="stu-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white/95 dark:bg-navy-900/95 rounded-3xl p-6 border border-slate-200/90 dark:border-navy-800 shadow-lg">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-brass-500/15 text-brass-600 dark:text-brass-400">Berita Acara & Revisi Ujian</span>
+          <h2 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white mt-3 mb-1">Catat Logbook Sidang KIT / Skripsi</h2>
+          <p class="text-xs text-slate-500 mb-4">Dokumentasikan pelaksanaan Seminar Proposal, Sidang Hasil, atau Sidang Akhir KIT beserta unggahan dokumen revisi penguji.</p>
+
+          <form onsubmit="submitStudentSidang(event)" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Tahap Sidang</label>
+                <select id="stu-sidang-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
+                  <option value="Seminar Proposal KIT">Seminar Proposal KIT</option>
+                  <option value="Sidang Hasil Penelitian">Sidang Hasil Penelitian</option>
+                  <option value="Sidang Akhir KIT">Sidang Akhir KIT</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Tanggal Pelaksanaan</label>
+                <input id="stu-sidang-date" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Judul KIT / Skripsi yang Diujikan</label>
+              <textarea id="stu-sidang-title" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-semibold">Analisis Pengaruh Free Surface Effect terhadap Stabilitas Melintang Kapal Perintis KM. Sabuk Nusantara 68 pada Kondisi Muatan Sebagian</textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Tim Dosen Penguji</label>
+              <input id="stu-sidang-examiners" type="text" required value="Asyhari Yasman, S.Tr.Pel., M.T." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-semibold" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Catatan Perbaikan Dewan Penguji & Tindak Lanjut</label>
+              <textarea id="stu-sidang-notes" rows="3" required placeholder="Tuliskan poin revisi penguji dan bukti perbaikan yang telah dilakukan..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Unggah Dokumen Revisi / Pengesahan Sidang (.pdf / .doc / .docx)</label>
+              <input id="stu-sidang-file" type="file" accept=".pdf,.doc,.docx" onchange="handleSidangFile(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy-900 file:text-white" />
+              <p id="stu-sidang-file-hint" class="text-[11px] text-slate-400 mt-1">Dokumen revisi sidang otomatis tersinkron ke menu Rekap Mahasiswa Diuji dosen.</p>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ocean-600 to-teal-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-md transition-all">
+              Simpan & Kirim Dokumen Revisi Sidang
             </button>
           </form>
         </div>
@@ -1908,6 +1979,8 @@
             date: '04 Des 2026',
             discussion: 'Konsultasi rumus perhitungan Free Surface Moment (FSM) dan validasi data tabel hidrostatik kapal.',
             fileName: 'Draft_Bab3_AhmadFauzi_Rev1.pdf',
+            fileDataUrl: '',
+            fileType: 'application/pdf',
             status: 'ACC / Disetujui',
             lecturerNote: 'Metodologi dan rumus koreksi FSM sudah tepat. Silakan lanjutkan pengolahan data pada Bab IV.'
           },
@@ -1922,6 +1995,8 @@
             date: '06 Des 2026',
             discussion: 'Penambahan referensi regulasi IMO Performance Standards for ECDIS.',
             fileName: 'Draft_Bab2_BudiSantoso.pdf',
+            fileDataUrl: '',
+            fileType: 'application/pdf',
             status: 'Perlu Revisi',
             lecturerNote: 'Tambahkan kutipan aturan SOLAS Chapter V Regulation 19 terkait kewajiban pemasangan ECDIS.'
           },
@@ -1936,6 +2011,8 @@
             date: '07 Des 2026',
             discussion: 'Pemeriksaan tabel segregasi muatan berbahaya kelas 3 dan kelas 8.',
             fileName: 'Draft_Bab4_CitraLestari.pdf',
+            fileDataUrl: '',
+            fileType: 'application/pdf',
             status: 'Menunggu Review',
             lecturerNote: 'Belum ada catatan revisi.'
           }
@@ -1950,40 +2027,57 @@
             title: 'Analisis Pengaruh Free Surface Effect terhadap Stabilitas Melintang Kapal Perintis KM. Sabuk Nusantara 68 pada Kondisi Muatan Sebagian',
             examiners: 'Asyhari Yasman, S.Tr.Pel., M.T.',
             notes: 'Seminar proposal berjalan lancar. Penambahan variabel kondisi trim kapal pada skenario pemuatan telah direvisi dan disahkan.',
-            fileName: 'BeritaAcara_Sempro_240104012.pdf',
+            fileName: 'Revisi_Sempro_240104012_AhmadFauzi.pdf',
+            fileDataUrl: '',
+            fileType: 'application/pdf',
             status: 'Lulus / Disahkan'
           }
         ],
         examinedStudents: [
           {
             id: 'EX-01',
+            sidangLogId: 'SID-01',
+            date: '18 Nov 2026',
+            nit: '240104012',
+            name: 'Ahmad Fauzi',
+            type: 'Seminar Proposal KIT',
+            title: 'Analisis Pengaruh Free Surface Effect terhadap Stabilitas Melintang Kapal Perintis KM. Sabuk Nusantara 68 pada Kondisi Muatan Sebagian',
+            revisionFileName: 'Revisi_Sempro_240104012_AhmadFauzi.pdf',
+            revisionFileDataUrl: '',
+            revisionFileType: 'application/pdf',
+            revisionNotes: 'Penambahan variabel kondisi trim kapal pada skenario pemuatan telah direvisi dan disahkan.',
+            scores: { presentation: 89, mastery: 91, methodology: 88, qa: 90 },
+            status: 'Lulus / Disahkan'
+          },
+          {
+            id: 'EX-02',
+            sidangLogId: '',
             date: '28 Nov 2026',
             nit: '230104004',
             name: 'Rizky Ramadhan',
             type: 'Sidang Akhir KIT',
             title: 'Analisis Efektivitas Penggunaan Radar ARPA dalam Pencegahan Tubrukan di Alur Pelayaran Barat Surabaya',
+            revisionFileName: 'Revisi_Akhir_KIT_230104004.pdf',
+            revisionFileDataUrl: '',
+            revisionFileType: 'application/pdf',
+            revisionNotes: 'Revisi akhir bab kesimpulan dan lampiran plotting radar telah diverifikasi.',
             scores: { presentation: 88, mastery: 90, methodology: 86, qa: 89 },
             status: 'Lulus'
           },
           {
-            id: 'EX-02',
+            id: 'EX-03',
+            sidangLogId: '',
             date: '02 Des 2026',
             nit: '230104011',
             name: 'Nadia Putri',
             type: 'Seminar Proposal KIT',
             title: 'Studi Perbandingan Stabilitas Kapal Ro-Ro Sebelum dan Sesudah Pemasangan Car Deck Tambahan',
+            revisionFileName: 'Revisi_Sempro_230104011.pdf',
+            revisionFileDataUrl: '',
+            revisionFileType: 'application/pdf',
+            revisionNotes: 'Perbaikan sitasi regulasi IMO telah diunggah.',
             scores: { presentation: 84, mastery: 82, methodology: 80, qa: 83 },
             status: 'Lulus dengan Revisi'
-          },
-          {
-            id: 'EX-03',
-            date: '05 Des 2026',
-            nit: '230104018',
-            name: 'Fajar Nugroho',
-            type: 'Ujian Komprehensif',
-            title: 'Ujian Kompetensi Kepelautan ANT-III (Navigasi, Stabilitas & Pengaturan Muatan)',
-            scores: { presentation: 91, mastery: 92, methodology: 88, qa: 90 },
-            status: 'Lulus'
           }
         ],
         gradebook: {
@@ -2014,12 +2108,17 @@
       proofFileName: '',
       meetingFileName: '',
       guidanceFileName: '',
+      guidanceFileDataUrl: '',
+      guidanceFileType: '',
       sidangFileName: '',
+      sidangFileDataUrl: '',
+      sidangFileType: '',
       taskFileName: '',
       taskFileDataUrl: '',
       taskFileType: '',
       modalDocDataUrl: '',
       modalDocFileType: '',
+      blobCache: {},
       activeMaterialCourse: 'NTK-402',
       activeGradebookCourse: 'NTK-402',
       evalScores: [4, 4, 4, 4],
@@ -2190,28 +2289,49 @@
 
       const navPemb = document.getElementById('stu-nav-pembelajaran');
       const navKit = document.getElementById('stu-nav-kit');
-      const btnPemb = document.getElementById('btn-stu-mode-pembelajaran');
-      const btnKit = document.getElementById('btn-stu-mode-kit');
       const badge = document.getElementById('stu-portal-mode-badge');
+
+      const pembelajaranPanels = ['home', 'attendance', 'materials', 'grades'];
+      const kitPanels = ['guidance', 'sidang'];
 
       if (state.studentPortalMode === 'kit') {
         navPemb.classList.add('hidden');
         navKit.classList.remove('hidden');
-        btnKit.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-brass-500 text-navy-950 shadow-xs transition-all';
-        btnPemb.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-navy-800 transition-all';
-        if (badge) badge.textContent = 'Mode: KIT / Skripsi';
+        pembelajaranPanels.forEach((p) => {
+          const el = document.getElementById(`stu-panel-${p}`);
+          if (el) el.classList.add('hidden');
+        });
+        if (badge) {
+          badge.textContent = 'Layanan Aktif: KIT / Skripsi';
+          badge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-brass-500/15 text-brass-600 dark:text-brass-400 border border-brass-500/30';
+        }
         switchStudentTab('guidance');
       } else {
         navKit.classList.add('hidden');
         navPemb.classList.remove('hidden');
-        btnPemb.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-ocean-600 text-white shadow-xs transition-all';
-        btnKit.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-navy-800 transition-all';
-        if (badge) badge.textContent = 'Mode: Pembelajaran';
+        kitPanels.forEach((p) => {
+          const el = document.getElementById(`stu-panel-${p}`);
+          if (el) el.classList.add('hidden');
+        });
+        if (badge) {
+          badge.textContent = 'Layanan Aktif: Pembelajaran';
+          badge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300 border border-ocean-500/30';
+        }
         switchStudentTab('home');
       }
     }
 
     function switchStudentTab(tabName) {
+      const allowedPembelajaran = ['home', 'attendance', 'materials', 'grades'];
+      const allowedKit = ['guidance', 'sidang'];
+      const currentMode = state.studentPortalMode || 'pembelajaran';
+
+      if (currentMode === 'pembelajaran' && !allowedPembelajaran.includes(tabName)) {
+        tabName = 'home';
+      } else if (currentMode === 'kit' && !allowedKit.includes(tabName)) {
+        tabName = 'guidance';
+      }
+
       document.querySelectorAll('.stu-panel').forEach((el) => el.classList.add('hidden'));
       const target = document.getElementById(`stu-panel-${tabName}`);
       if (target) target.classList.remove('hidden');
@@ -3660,15 +3780,166 @@
     // =========================================================================
     // 7. BIMBINGAN & SIDANG KIT / SKRIPSI + REKAP MAHASISWA DIUJI
     // =========================================================================
+    function openDocumentViewerModal(recordId, sourceType) {
+      let title = '';
+      let subtitle = '';
+      let fileName = '';
+      let dataUrl = '';
+      let fileType = '';
+      let summaryText = '';
+
+      if (sourceType === 'guidance') {
+        const g = state.guidanceLogs.find((item) => item.id === recordId);
+        if (!g) return;
+        title = g.fileName;
+        subtitle = `Draft Bimbingan KIT • ${g.studentName} (${g.nit}) — Bimbingan ke-${g.session}`;
+        fileName = g.fileName;
+        dataUrl = runtimeFiles.blobCache[recordId] || g.fileDataUrl || '';
+        fileType = g.fileType || 'application/pdf';
+        summaryText = `Judul KIT: ${g.title}\nTahapan: ${g.chapter} (Progres ${g.progress}%)\nRingkasan Konsultasi: ${g.discussion}\nCatatan Dosen: ${g.lecturerNote}`;
+      } else if (sourceType === 'sidang') {
+        const s = state.studentSidangLogs.find((item) => item.id === recordId);
+        if (!s) return;
+        title = s.fileName;
+        subtitle = `Dokumen Revisi / Pengesahan Sidang • ${s.studentName} (${s.nit})`;
+        fileName = s.fileName;
+        dataUrl = runtimeFiles.blobCache[recordId] || s.fileDataUrl || '';
+        fileType = s.fileType || 'application/pdf';
+        summaryText = `Tahap Sidang: ${s.type}\nJudul KIT: ${s.title}\nDewan Penguji: ${s.examiners}\nCatatan Revisi & Tindak Lanjut: ${s.notes}`;
+      } else if (sourceType === 'examined') {
+        const ex = state.examinedStudents.find((item) => item.id === recordId);
+        if (!ex) return;
+        const linkedSidang = ex.sidangLogId
+          ? state.studentSidangLogs.find((s) => s.id === ex.sidangLogId)
+          : null;
+        fileName = ex.revisionFileName || (linkedSidang ? linkedSidang.fileName : `Revisi_KIT_${ex.nit}.pdf`);
+        title = fileName;
+        subtitle = `Dokumen Revisi Mahasiswa Diuji • ${ex.name} (${ex.nit})`;
+        dataUrl =
+          runtimeFiles.blobCache[recordId] ||
+          (ex.sidangLogId && runtimeFiles.blobCache[ex.sidangLogId]) ||
+          ex.revisionFileDataUrl ||
+          (linkedSidang ? linkedSidang.fileDataUrl : '') ||
+          '';
+        fileType = ex.revisionFileType || 'application/pdf';
+        summaryText = `Jenis Ujian: ${ex.type}\nJudul KIT: ${ex.title}\nStatus Ujian: ${ex.status}\nCatatan Revisi Mahasiswa: ${ex.revisionNotes || (linkedSidang ? linkedSidang.notes : '-')}`;
+      }
+
+      const isPdfData = dataUrl && dataUrl.startsWith('data:application/pdf');
+      const isImgData = dataUrl && dataUrl.startsWith('data:image/');
+
+      let previewHtml = '';
+      if (isPdfData) {
+        previewHtml = `<iframe src="${dataUrl}" class="w-full h-80 rounded-2xl border border-slate-200 dark:border-navy-700 bg-white"></iframe>`;
+      } else if (isImgData) {
+        previewHtml = `<img src="${dataUrl}" alt="${escapeHTML(fileName)}" class="w-full max-h-80 object-contain rounded-2xl border border-slate-200 dark:border-navy-700" />`;
+      } else {
+        previewHtml = `
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-ocean-600 dark:text-sky-400">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>Pratinjau Metadata & Substansi Berkas: ${escapeHTML(fileName)}</span>
+            </div>
+            <pre class="whitespace-pre-wrap font-sans text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHTML(summaryText)}</pre>
+          </div>
+        `;
+      }
+
+      openUniversalModal(
+        'Tautan Dokumen Akademik KIT / Skripsi',
+        title,
+        `
+          <div class="space-y-3.5">
+            <p class="text-xs font-semibold text-slate-500">${escapeHTML(subtitle)}</p>
+            ${previewHtml}
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button type="button" onclick="downloadAcademicDocument('${escapeHTML(recordId)}', '${escapeHTML(sourceType)}')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Unduh Dokumen (${escapeHTML(fileName)})</span>
+              </button>
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Tutup</button>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    function downloadAcademicDocument(recordId, sourceType) {
+      let fileName = 'Dokumen_KIT.pdf';
+      let dataUrl = '';
+      let fallbackText = '';
+
+      if (sourceType === 'guidance') {
+        const g = state.guidanceLogs.find((item) => item.id === recordId);
+        if (!g) return;
+        fileName = g.fileName;
+        dataUrl = runtimeFiles.blobCache[recordId] || g.fileDataUrl || '';
+        fallbackText = `NADIMARITIM — DOKUMEN BIMBINGAN KIT / SKRIPSI\nMahasiswa: ${g.studentName} (${g.nit})\nBimbingan Ke: ${g.session} (${g.chapter})\nJudul: ${g.title}\nRingkasan: ${g.discussion}\nCatatan Dosen: ${g.lecturerNote}`;
+      } else if (sourceType === 'sidang') {
+        const s = state.studentSidangLogs.find((item) => item.id === recordId);
+        if (!s) return;
+        fileName = s.fileName;
+        dataUrl = runtimeFiles.blobCache[recordId] || s.fileDataUrl || '';
+        fallbackText = `NADIMARITIM — DOKUMEN REVISI SIDANG KIT / SKRIPSI\nMahasiswa: ${s.studentName} (${s.nit})\nTahap: ${s.type}\nJudul: ${s.title}\nPenguji: ${s.examiners}\nCatatan Revisi: ${s.notes}`;
+      } else if (sourceType === 'examined') {
+        const ex = state.examinedStudents.find((item) => item.id === recordId);
+        if (!ex) return;
+        fileName = ex.revisionFileName || `Revisi_KIT_${ex.nit}.pdf`;
+        dataUrl =
+          runtimeFiles.blobCache[recordId] ||
+          (ex.sidangLogId && runtimeFiles.blobCache[ex.sidangLogId]) ||
+          ex.revisionFileDataUrl ||
+          '';
+        fallbackText = `NADIMARITIM — DOKUMEN REVISI MAHASISWA DIUJI\nMahasiswa: ${ex.name} (${ex.nit})\nJenis Ujian: ${ex.type}\nJudul: ${ex.title}\nStatus: ${ex.status}\nCatatan Revisi: ${ex.revisionNotes || '-'}`;
+      }
+
+      const a = document.createElement('a');
+      if (dataUrl) {
+        a.href = dataUrl;
+        a.download = fileName;
+      } else {
+        const blob = new Blob([fallbackText], { type: 'text/plain;charset=utf-8' });
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName.replace(/\.(pdf|doc|docx)$/i, '.txt');
+      }
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`Mengunduh berkas ${fileName}...`);
+    }
+
     function handleGuidanceFile(e) {
       const file = e.target.files[0];
-      if (file) runtimeFiles.guidanceFileName = file.name;
+      if (!file) return;
+      runtimeFiles.guidanceFileName = file.name;
+      runtimeFiles.guidanceFileType = file.type || 'application/pdf';
+      const hint = document.getElementById('stu-guid-file-hint');
+      if (hint) {
+        hint.textContent = `✓ Berkas draft siap dikirim & ditautkan: ${file.name}`;
+        hint.className = 'text-[11px] font-bold text-teal-600 dark:text-teal-400 mt-1';
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          runtimeFiles.guidanceFileDataUrl = reader.result;
+        }
+      };
+      reader.readAsDataURL(file);
     }
 
     function submitStudentGuidance(e) {
       e.preventDefault();
+      const newId = 'GUID-' + Date.now();
+      const fileName = runtimeFiles.guidanceFileName || `Draft_${state.activeStudent.nit}.pdf`;
+      const dataUrl = runtimeFiles.guidanceFileDataUrl || '';
+      const fileType = runtimeFiles.guidanceFileType || 'application/pdf';
+
+      if (dataUrl) {
+        runtimeFiles.blobCache[newId] = dataUrl;
+      }
+
       state.guidanceLogs.unshift({
-        id: 'GUID-' + Date.now(),
+        id: newId,
         nit: state.activeStudent.nit,
         studentName: state.activeStudent.name,
         title: document.getElementById('stu-guid-title').value.trim(),
@@ -3677,15 +3948,28 @@
         progress: parseInt(document.getElementById('stu-guid-progress').value, 10),
         date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
         discussion: document.getElementById('stu-guid-discussion').value.trim(),
-        fileName: runtimeFiles.guidanceFileName || `Draft_${state.activeStudent.nit}.pdf`,
+        fileName,
+        fileDataUrl: dataUrl.length < 1200000 ? dataUrl : '',
+        fileType,
         status: 'Menunggu Review',
         lecturerNote: 'Menunggu telaah dosen pembimbing.'
       });
+
       runtimeFiles.guidanceFileName = '';
+      runtimeFiles.guidanceFileDataUrl = '';
+      runtimeFiles.guidanceFileType = '';
       document.getElementById('stu-guid-discussion').value = '';
+      const fileInp = document.getElementById('stu-guid-file');
+      if (fileInp) fileInp.value = '';
+      const hint = document.getElementById('stu-guid-file-hint');
+      if (hint) {
+        hint.textContent = 'Pilih berkas draft KIT/Skripsi agar terhubung langsung ke dasbor dosen pembimbing.';
+        hint.className = 'text-[11px] text-slate-400 mt-1';
+      }
+
       saveStateToStorage();
       refreshAllViews();
-      showToast('Logbook bimbingan KIT berhasil dikirim ke dosen pembimbing!');
+      showToast('Logbook & dokumen draft KIT berhasil dikirim serta ditautkan ke dasbor dosen!');
     }
 
     function renderLecturerGuidance() {
@@ -3709,7 +3993,15 @@
               <p class="text-xs font-extrabold text-navy-900 dark:text-white leading-snug">${escapeHTML(g.title)}</p>
               <p class="text-[11px] font-bold text-slate-500">Bimbingan ke-${g.session} • ${escapeHTML(g.chapter)} • Progres ${g.progress}%</p>
               <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHTML(g.discussion)}</p>
-              <p class="text-[11px] font-mono text-ocean-600 dark:text-sky-400">Draft: ${escapeHTML(g.fileName)}</p>
+              <div class="pt-1">
+                <button type="button" onclick="openDocumentViewerModal('${escapeHTML(g.id)}', 'guidance')" class="w-full px-3 py-2 rounded-xl bg-ocean-600/10 hover:bg-ocean-600 text-ocean-700 hover:text-white dark:text-sky-300 border border-ocean-500/25 text-[11px] font-mono font-bold flex items-center justify-between gap-2 transition-all">
+                  <span class="truncate flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span class="truncate underline">${escapeHTML(g.fileName)}</span>
+                  </span>
+                  <span class="shrink-0 text-[10px] font-sans uppercase tracking-wider">Buka Draft →</span>
+                </button>
+              </div>
             </div>
             <button type="button" onclick="openReviewGuidanceModal('${escapeHTML(g.id)}')" class="w-full py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold transition-all">
               Review & Beri Catatan ACC
@@ -3728,6 +4020,15 @@
         `${g.studentName} • Bimbingan ke-${g.session}`,
         `
           <form onsubmit="saveGuidanceReview(event, '${escapeHTML(g.id)}')" class="space-y-3">
+            <div class="p-3 rounded-2xl bg-ocean-50/70 dark:bg-ocean-600/10 border border-ocean-200 dark:border-ocean-500/25 flex items-center justify-between gap-2">
+              <div class="truncate">
+                <p class="text-[11px] font-bold text-slate-500">Dokumen Draft dari Mahasiswa:</p>
+                <p class="text-xs font-mono font-bold text-ocean-700 dark:text-sky-300 truncate">${escapeHTML(g.fileName)}</p>
+              </div>
+              <button type="button" onclick="openDocumentViewerModal('${escapeHTML(g.id)}', 'guidance')" class="px-3 py-1.5 rounded-xl bg-ocean-600 text-white text-xs font-bold shrink-0">
+                Lihat & Unduh
+              </button>
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Keputusan Status Bimbingan</label>
               <select id="modal-guid-status" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
@@ -3779,7 +4080,12 @@
                   }">${escapeHTML(g.status)}</span>
                 </div>
                 <p class="text-xs font-bold text-navy-900 dark:text-white">${escapeHTML(g.discussion)}</p>
-                <p class="text-[11px] text-slate-500">Tanggal: ${escapeHTML(g.date)} • Progres: ${g.progress}% • Berkas: <span class="font-mono">${escapeHTML(g.fileName)}</span></p>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span>Tanggal: ${escapeHTML(g.date)} • Progres: ${g.progress}%</span>
+                  <button type="button" onclick="openDocumentViewerModal('${escapeHTML(g.id)}', 'guidance')" class="font-mono font-bold text-ocean-600 dark:text-sky-400 underline">
+                    ${escapeHTML(g.fileName)}
+                  </button>
+                </div>
                 <div class="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-200/70 dark:border-navy-800 text-xs">
                   <strong>Catatan Dosen:</strong> ${escapeHTML(g.lecturerNote)}
                 </div>
@@ -3790,31 +4096,111 @@
         : `<p class="text-xs text-slate-400 text-center py-6">Belum ada riwayat logbook bimbingan.</p>`;
     }
 
-    // --- Logbook Sidang Mahasiswa ---
+    // --- Logbook Sidang Mahasiswa & Sinkronisasi Dokumen Revisi ke Dosen ---
     function handleSidangFile(e) {
       const file = e.target.files[0];
-      if (file) runtimeFiles.sidangFileName = file.name;
+      if (!file) return;
+      runtimeFiles.sidangFileName = file.name;
+      runtimeFiles.sidangFileType = file.type || 'application/pdf';
+      const hint = document.getElementById('stu-sidang-file-hint');
+      if (hint) {
+        hint.textContent = `✓ Dokumen revisi sidang siap dikirim: ${file.name}`;
+        hint.className = 'text-[11px] font-bold text-teal-600 dark:text-teal-400 mt-1';
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          runtimeFiles.sidangFileDataUrl = reader.result;
+        }
+      };
+      reader.readAsDataURL(file);
     }
 
     function submitStudentSidang(e) {
       e.preventDefault();
-      state.studentSidangLogs.unshift({
-        id: 'SID-' + Date.now(),
+      const sidangId = 'SID-' + Date.now();
+      const sidangType = document.getElementById('stu-sidang-type').value;
+      const sidangDate = document.getElementById('stu-sidang-date').value;
+      const sidangTitle = document.getElementById('stu-sidang-title').value.trim();
+      const sidangExaminers = document.getElementById('stu-sidang-examiners').value.trim();
+      const sidangNotes = document.getElementById('stu-sidang-notes').value.trim();
+      const fileName = runtimeFiles.sidangFileName || `Revisi_${sidangType.replace(/\s+/g, '_')}_${state.activeStudent.nit}.pdf`;
+      const dataUrl = runtimeFiles.sidangFileDataUrl || '';
+      const fileType = runtimeFiles.sidangFileType || 'application/pdf';
+
+      if (dataUrl) {
+        runtimeFiles.blobCache[sidangId] = dataUrl;
+      }
+
+      const newSidangEntry = {
+        id: sidangId,
         nit: state.activeStudent.nit,
         studentName: state.activeStudent.name,
-        type: document.getElementById('stu-sidang-type').value,
-        date: document.getElementById('stu-sidang-date').value,
-        title: document.getElementById('stu-sidang-title').value.trim(),
-        examiners: document.getElementById('stu-sidang-examiners').value.trim(),
-        notes: document.getElementById('stu-sidang-notes').value.trim(),
-        fileName: runtimeFiles.sidangFileName || `Pengesahan_Sidang_${state.activeStudent.nit}.pdf`,
-        status: 'Tercatat / Menunggu Validasi'
+        type: sidangType,
+        date: sidangDate,
+        title: sidangTitle,
+        examiners: sidangExaminers,
+        notes: sidangNotes,
+        fileName,
+        fileDataUrl: dataUrl.length < 1200000 ? dataUrl : '',
+        fileType,
+        status: 'Revisi Terkirim • Menunggu Pengesahan'
+      };
+      state.studentSidangLogs.unshift(newSidangEntry);
+
+      // Sinkronisasi otomatis ke Rekap Mahasiswa KIT/Skripsi Diuji pada Dasbor Dosen
+      const formattedDate = new Date(sidangDate || Date.now()).toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
       });
+      const existingExamIdx = state.examinedStudents.findIndex(
+        (ex) => ex.nit === state.activeStudent.nit && ex.type === sidangType
+      );
+
+      if (existingExamIdx >= 0) {
+        state.examinedStudents[existingExamIdx].sidangLogId = sidangId;
+        state.examinedStudents[existingExamIdx].title = sidangTitle;
+        state.examinedStudents[existingExamIdx].revisionFileName = fileName;
+        state.examinedStudents[existingExamIdx].revisionFileDataUrl = dataUrl.length < 1200000 ? dataUrl : '';
+        state.examinedStudents[existingExamIdx].revisionFileType = fileType;
+        state.examinedStudents[existingExamIdx].revisionNotes = sidangNotes;
+        state.examinedStudents[existingExamIdx].status = 'Revisi Diunggah • Perlu Validasi';
+      } else {
+        const newExamId = 'EX-' + Date.now();
+        if (dataUrl) runtimeFiles.blobCache[newExamId] = dataUrl;
+        state.examinedStudents.unshift({
+          id: newExamId,
+          sidangLogId: sidangId,
+          date: formattedDate,
+          nit: state.activeStudent.nit,
+          name: state.activeStudent.name,
+          type: sidangType,
+          title: sidangTitle,
+          revisionFileName: fileName,
+          revisionFileDataUrl: dataUrl.length < 1200000 ? dataUrl : '',
+          revisionFileType: fileType,
+          revisionNotes: sidangNotes,
+          scores: { presentation: 85, mastery: 85, methodology: 85, qa: 85 },
+          status: 'Revisi Diunggah • Perlu Validasi'
+        });
+      }
+
       runtimeFiles.sidangFileName = '';
+      runtimeFiles.sidangFileDataUrl = '';
+      runtimeFiles.sidangFileType = '';
       document.getElementById('stu-sidang-notes').value = '';
+      const fileInp = document.getElementById('stu-sidang-file');
+      if (fileInp) fileInp.value = '';
+      const hint = document.getElementById('stu-sidang-file-hint');
+      if (hint) {
+        hint.textContent = 'Dokumen revisi sidang otomatis tersinkron ke menu Rekap Mahasiswa Diuji dosen.';
+        hint.className = 'text-[11px] text-slate-400 mt-1';
+      }
+
       saveStateToStorage();
-      renderStudentSidangLogs();
-      showToast('Logbook sidang KIT/Skripsi berhasil disimpan!');
+      refreshAllViews();
+      showToast('Logbook & dokumen revisi sidang terkirim serta tertaut ke menu Rekap Mahasiswa Diuji dosen!');
     }
 
     function renderStudentSidangLogs() {
@@ -3833,6 +4219,12 @@
                 <h4 class="text-xs sm:text-sm font-extrabold text-navy-900 dark:text-white">${escapeHTML(s.title)}</h4>
                 <p class="text-[11px] text-slate-500">Tanggal: ${escapeHTML(s.date)} • Penguji: ${escapeHTML(s.examiners)}</p>
                 <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHTML(s.notes)}</p>
+                <div class="pt-1">
+                  <button type="button" onclick="openDocumentViewerModal('${escapeHTML(s.id)}', 'sidang')" class="text-xs font-mono font-bold text-ocean-600 dark:text-sky-400 underline flex items-center gap-1.5">
+                    <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                    <span>${escapeHTML(s.fileName)}</span>
+                  </button>
+                </div>
               </div>
             `
             )
@@ -3840,7 +4232,7 @@
         : `<p class="text-xs text-slate-400 text-center py-6">Belum ada catatan logbook sidang.</p>`;
     }
 
-    // --- Rekap Mahasiswa Diuji (Tab 5 Dosen) ---
+    // --- Rekap Mahasiswa Diuji & Dokumen Revisi Sidang (Tab 5 Dosen) ---
     function renderExaminedStudentsTable() {
       const tbody = document.getElementById('examined-students-tbody');
       if (!tbody) return;
@@ -3850,6 +4242,7 @@
             (ex.scores.presentation + ex.scores.mastery + ex.scores.methodology + ex.scores.qa) /
             4
           ).toFixed(1);
+          const revFile = ex.revisionFileName || `Revisi_KIT_${ex.nit}.pdf`;
           return `
             <tr class="hover:bg-slate-50 dark:hover:bg-navy-950/60">
               <td class="py-3 px-4 font-mono text-xs">${escapeHTML(ex.date)}</td>
@@ -3859,11 +4252,24 @@
               </td>
               <td class="py-3 px-4 text-xs font-bold">${escapeHTML(ex.type)}</td>
               <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-300 max-w-xs">${escapeHTML(ex.title)}</td>
+              <td class="py-3 px-4 text-center">
+                <button type="button" onclick="openDocumentViewerModal('${escapeHTML(ex.id)}', 'examined')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ocean-600/10 hover:bg-ocean-600 text-ocean-700 hover:text-white dark:text-sky-300 border border-ocean-500/25 text-[11px] font-mono font-bold transition-all">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span class="underline max-w-[160px] truncate">${escapeHTML(revFile)}</span>
+                </button>
+              </td>
               <td class="py-3 px-4 text-center font-mono font-extrabold text-teal-600 dark:text-teal-400">${avg}</td>
               <td class="py-3 px-4 text-center">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300">${escapeHTML(ex.status)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  ex.status.includes('Lulus')
+                    ? 'bg-teal-600/15 text-teal-700 dark:text-teal-300'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                }">${escapeHTML(ex.status)}</span>
               </td>
-              <td class="py-3 px-4 text-right">
+              <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                <button type="button" onclick="openValidateExaminedModal('${escapeHTML(ex.id)}')" class="px-3 py-1 rounded-xl bg-teal-600/15 hover:bg-teal-600 text-teal-700 hover:text-white dark:text-teal-300 text-xs font-bold transition-all">
+                  Validasi
+                </button>
                 <button type="button" onclick="deleteExaminedStudent('${escapeHTML(ex.id)}')" class="px-3 py-1 rounded-xl bg-rose-600/10 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-300 text-xs font-bold transition-all">
                   Hapus
                 </button>
@@ -3872,6 +4278,123 @@
           `;
         })
         .join('');
+
+      renderLecturerSidangRevisions();
+    }
+
+    function renderLecturerSidangRevisions() {
+      const container = document.getElementById('lecturer-sidang-revisions-list');
+      if (!container) return;
+      container.innerHTML = state.studentSidangLogs.length
+        ? state.studentSidangLogs
+            .map(
+              (s) => `
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-bold text-ocean-600 dark:text-sky-400">${escapeHTML(s.studentName)} (${escapeHTML(s.nit)})</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brass-500/15 text-brass-600 dark:text-brass-400">${escapeHTML(s.type)}</span>
+                </div>
+                <h4 class="text-xs font-extrabold text-navy-900 dark:text-white leading-snug">${escapeHTML(s.title)}</h4>
+                <p class="text-[11px] text-slate-500">Tanggal Sidang: ${escapeHTML(s.date)} • Status: <strong>${escapeHTML(s.status)}</strong></p>
+                <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHTML(s.notes)}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button type="button" onclick="openDocumentViewerModal('${escapeHTML(s.id)}', 'sidang')" class="px-3 py-1.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span class="underline">${escapeHTML(s.fileName)}</span>
+                  </button>
+                  <button type="button" onclick="approveSidangRevision('${escapeHTML(s.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-600/15 hover:bg-teal-600 text-teal-700 hover:text-white dark:text-teal-300 text-xs font-bold transition-all">
+                    Sahkan Revisi
+                  </button>
+                </div>
+              </div>
+            `
+            )
+            .join('')
+        : `<p class="text-xs text-slate-400 col-span-2 text-center py-4">Belum ada dokumen revisi sidang yang dikirim mahasiswa.</p>`;
+    }
+
+    function approveSidangRevision(sidangId) {
+      const s = state.studentSidangLogs.find((item) => item.id === sidangId);
+      if (!s) return;
+      s.status = 'Lulus / Disahkan';
+      const ex = state.examinedStudents.find((item) => item.sidangLogId === sidangId || (item.nit === s.nit && item.type === s.type));
+      if (ex) ex.status = 'Lulus / Disahkan';
+      saveStateToStorage();
+      refreshAllViews();
+      showToast(`Dokumen revisi sidang ${s.studentName} berhasil disahkan!`);
+    }
+
+    function openValidateExaminedModal(exId) {
+      const ex = state.examinedStudents.find((item) => item.id === exId);
+      if (!ex) return;
+      openUniversalModal(
+        'Validasi Ujian & Dokumen Revisi KIT',
+        `${ex.name} (${ex.nit}) • ${ex.type}`,
+        `
+          <form onsubmit="saveValidateExamined(event, '${escapeHTML(ex.id)}')" class="space-y-3">
+            <div class="p-3 rounded-2xl bg-ocean-50/70 dark:bg-ocean-600/10 border border-ocean-200 dark:border-ocean-500/25 flex items-center justify-between gap-2">
+              <div class="truncate">
+                <p class="text-[11px] font-bold text-slate-500">Berkas Revisi Mahasiswa:</p>
+                <p class="text-xs font-mono font-bold text-ocean-700 dark:text-sky-300 truncate">${escapeHTML(ex.revisionFileName || 'Revisi_KIT.pdf')}</p>
+              </div>
+              <button type="button" onclick="openDocumentViewerModal('${escapeHTML(ex.id)}', 'examined')" class="px-3 py-1.5 rounded-xl bg-ocean-600 text-white text-xs font-bold shrink-0">
+                Buka Dokumen
+              </button>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Status Kelulusan & Pengesahan Revisi</label>
+              <select id="modal-val-ex-status" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
+                <option value="Lulus / Disahkan" ${ex.status === 'Lulus / Disahkan' ? 'selected' : ''}>Lulus / Disahkan</option>
+                <option value="Lulus dengan Revisi" ${ex.status === 'Lulus dengan Revisi' ? 'selected' : ''}>Lulus dengan Revisi</option>
+                <option value="Perlu Perbaikan Revisi" ${ex.status === 'Perlu Perbaikan Revisi' ? 'selected' : ''}>Perlu Perbaikan Revisi</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Presentasi</label>
+                <input id="modal-val-s1" type="number" min="0" max="100" value="${ex.scores.presentation}" required class="w-full px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs text-center" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Penguasaan</label>
+                <input id="modal-val-s2" type="number" min="0" max="100" value="${ex.scores.mastery}" required class="w-full px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs text-center" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Metodologi</label>
+                <input id="modal-val-s3" type="number" min="0" max="100" value="${ex.scores.methodology}" required class="w-full px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs text-center" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Tanya Jawab</label>
+                <input id="modal-val-s4" type="number" min="0" max="100" value="${ex.scores.qa}" required class="w-full px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs text-center" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Simpan & Sinkronkan</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveValidateExamined(e, exId) {
+      e.preventDefault();
+      const ex = state.examinedStudents.find((item) => item.id === exId);
+      if (!ex) return;
+      ex.status = document.getElementById('modal-val-ex-status').value;
+      ex.scores = {
+        presentation: parseFloat(document.getElementById('modal-val-s1').value),
+        mastery: parseFloat(document.getElementById('modal-val-s2').value),
+        methodology: parseFloat(document.getElementById('modal-val-s3').value),
+        qa: parseFloat(document.getElementById('modal-val-s4').value)
+      };
+      if (ex.sidangLogId) {
+        const s = state.studentSidangLogs.find((item) => item.id === ex.sidangLogId);
+        if (s) s.status = ex.status;
+      }
+      saveStateToStorage();
+      closeUniversalModal();
+      refreshAllViews();
+      showToast(`Status & nilai ujian ${ex.name} diperbarui.`);
     }
 
     function openExaminedModal() {
@@ -3940,13 +4463,19 @@
 
     function saveExaminedStudent(e) {
       e.preventDefault();
+      const nit = document.getElementById('modal-ex-nit').value.trim();
       state.examinedStudents.unshift({
         id: 'EX-' + Date.now(),
+        sidangLogId: '',
         date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-        nit: document.getElementById('modal-ex-nit').value.trim(),
+        nit,
         name: document.getElementById('modal-ex-name').value.trim(),
         type: document.getElementById('modal-ex-type').value,
         title: document.getElementById('modal-ex-title').value.trim(),
+        revisionFileName: `Revisi_KIT_${nit}.pdf`,
+        revisionFileDataUrl: '',
+        revisionFileType: 'application/pdf',
+        revisionNotes: 'Dicatat oleh dosen penguji.',
         scores: {
           presentation: parseFloat(document.getElementById('modal-ex-s1').value),
           mastery: parseFloat(document.getElementById('modal-ex-s2').value),
@@ -3958,6 +4487,7 @@
       saveStateToStorage();
       closeUniversalModal();
       renderExaminedStudentsTable();
+      lucide.createIcons();
       showToast('Data mahasiswa diuji berhasil ditambahkan!');
     }
 
