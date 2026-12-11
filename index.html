@@ -1613,11 +1613,10 @@
     const THEME_KEY = 'NADIMARITIM_THEME_V1';
     const SUPABASE_CFG_KEY = 'NADIMARITIM_SUPABASE_CONFIG_V1';
 
-    // Opsional: Anda dapat mengisi URL & Anon Key langsung di sini sebelum push ke GitHub
-    // agar seluruh laptop otomatis terhubung tanpa perlu input manual di browser.
+    // Konfigurasi Cloud Real-Time Supabase (Ganti anonKey dengan Publishable Key / Anon Key asli proyek Anda)
     const DEFAULT_SUPABASE_CONFIG = {
-      url: 'https://fpestuftckgyuslkekrh.supabase.co/',
-      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZwZXN0dWZ0Y2tneXVzbGtla3JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NzUwMzEsImV4cCI6MjExMjU1MTAzMX0.EE3MngDqah-J8-wAn2Ov3Bu7y47Y9-uqsZ6hVeVdryg',
+      url: 'https://fpestuftckgyuslkekrh.supabase.co',
+      anonKey: '',
       roomId: 'poltekpel-sumbar-nautika-2026'
     };
 
@@ -2174,17 +2173,22 @@
     let cloudPushTimer = null;
     let isApplyingRemoteState = false;
     let lastCloudSyncTime = '';
+    let lastCloudErrorDetail = '';
 
     function loadSupabaseConfig() {
       try {
         const raw = localStorage.getItem(SUPABASE_CFG_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return {
-            url: (parsed.url || DEFAULT_SUPABASE_CONFIG.url || '').trim(),
-            anonKey: (parsed.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '').trim(),
-            roomId: (parsed.roomId || DEFAULT_SUPABASE_CONFIG.roomId || 'poltekpel-sumbar-nautika-2026').trim()
-          };
+          const storedUrl = (parsed.url || '').trim();
+          const storedKey = (parsed.anonKey || '').trim();
+          if (storedUrl && storedKey) {
+            return {
+              url: storedUrl,
+              anonKey: storedKey,
+              roomId: (parsed.roomId || DEFAULT_SUPABASE_CONFIG.roomId).trim()
+            };
+          }
         }
       } catch (err) {
         console.warn('Gagal membaca konfigurasi Supabase:', err);
@@ -2212,7 +2216,12 @@
       }
       if (label) label.textContent = labelText;
       if (loginBtnText) {
-        loginBtnText.textContent = status === 'connected' ? 'Cloud Real-Time Aktif' : 'Hubungkan Supabase';
+        loginBtnText.textContent =
+          status === 'connected'
+            ? 'Cloud Real-Time Aktif'
+            : status === 'error'
+            ? 'Perbaiki Kunci Cloud'
+            : 'Hubungkan Supabase';
       }
     }
 
@@ -2257,8 +2266,17 @@
 
     async function initSupabaseCloudSync(announce = false) {
       supabaseConfig = loadSupabaseConfig();
+      lastCloudErrorDetail = '';
+
       if (!supabaseConfig.url || !supabaseConfig.anonKey || !window.supabase) {
         updateCloudSyncBadge('offline', 'Cloud Lokal');
+        return;
+      }
+
+      if (supabaseConfig.anonKey.startsWith('sb_secret_') || supabaseConfig.anonKey.includes('service_role')) {
+        lastCloudErrorDetail = 'Anda memasukkan Secret Key. Harap gunakan Publishable Key (sb_publishable_...) atau Anon Public Key.';
+        updateCloudSyncBadge('error', 'Gagal Cloud');
+        if (announce) showToast(lastCloudErrorDetail);
         return;
       }
 
@@ -2280,8 +2298,9 @@
 
         if (error) {
           console.error('Supabase fetch error:', error);
+          lastCloudErrorDetail = error.message || 'Gagal terhubung ke tabel Supabase.';
           updateCloudSyncBadge('error', 'Gagal Cloud');
-          if (announce) showToast(`Gagal terhubung ke Supabase: ${error.message}`);
+          if (announce) showToast(`Gagal terhubung ke Supabase: ${lastCloudErrorDetail}`);
           return;
         }
 
@@ -2312,14 +2331,16 @@
           )
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
+              lastCloudErrorDetail = '';
               updateCloudSyncBadge('connected', 'Cloud Real-Time');
               if (announce) showToast('Terhubung ke Supabase Cloud Real-Time Antar Laptop!');
             }
           });
       } catch (err) {
         console.error('Supabase init exception:', err);
+        lastCloudErrorDetail = err?.message || 'Kesalahan jaringan saat menghubungi Supabase.';
         updateCloudSyncBadge('error', 'Gagal Cloud');
-        if (announce) showToast('Terjadi kesalahan saat menghubungkan Supabase.');
+        if (announce) showToast(`Gagal terhubung: ${lastCloudErrorDetail}`);
       }
     }
 
@@ -2351,24 +2372,27 @@
 
         if (error) {
           console.error('Supabase push error:', error);
+          lastCloudErrorDetail = error.message || 'Gagal menyimpan ke Supabase.';
           updateCloudSyncBadge('error', 'Gagal Sinkron');
-          if (manualTrigger) showToast(`Gagal mengirim data ke Supabase: ${error.message}`);
+          if (manualTrigger) showToast(`Gagal mengirim data ke Supabase: ${lastCloudErrorDetail}`);
           return;
         }
 
         const now = new Date();
         lastCloudSyncTime = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} WIB`;
+        lastCloudErrorDetail = '';
         updateCloudSyncBadge('connected', 'Cloud Real-Time');
         if (manualTrigger) showToast('Seluruh data berhasil disinkronkan ke Cloud Supabase!');
       } catch (err) {
         console.error('Supabase push exception:', err);
+        lastCloudErrorDetail = err?.message || 'Kesalahan jaringan.';
         updateCloudSyncBadge('error', 'Gagal Sinkron');
       }
     }
 
     function openSupabaseConfigModal() {
       const cfg = loadSupabaseConfig();
-      const isConnected = Boolean(cfg.url && cfg.anonKey && supabaseClient);
+      const isConnected = Boolean(cfg.url && cfg.anonKey && supabaseClient && !lastCloudErrorDetail);
 
       openUniversalModal(
         'Sinkronisasi Cloud Otomatis (Real-Time Antar Laptop)',
@@ -2381,22 +2405,31 @@
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                   isConnected
                     ? 'bg-teal-600/15 text-teal-700 dark:text-teal-300'
+                    : lastCloudErrorDetail
+                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
                     : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                }">${isConnected ? `Terhubung (${lastCloudSyncTime || 'Aktif'})` : 'Mode Penyimpanan Lokal'}</span>
+                }">${isConnected ? `Terhubung (${lastCloudSyncTime || 'Aktif'})` : lastCloudErrorDetail ? 'Gagal Terhubung' : 'Mode Penyimpanan Lokal'}</span>
               </div>
+              ${
+                lastCloudErrorDetail
+                  ? `<div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-200 font-semibold">
+                      <strong>Detail Galat Supabase:</strong> ${escapeHTML(lastCloudErrorDetail)}
+                    </div>`
+                  : ''
+              }
               <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Masukkan <strong>Project URL</strong> dan <strong>Anon Public Key</strong> dari proyek Supabase gratis Anda agar akun mahasiswa, presensi, kuis, dan nilai langsung tersinkron real-time antar laptop setelah deploy di GitHub.
+                Tempelkan <strong>Project URL</strong> dan <strong>Publishable Key</strong> (<code>sb_publishable_...</code>) atau <strong>Anon Public Key</strong> (<code>eyJhbGci...</code>) dari menu <em>Project Settings &rarr; API Keys</em> di dashboard Supabase Anda.
               </p>
             </div>
 
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Project URL</label>
-              <input id="modal-sb-url" type="url" required value="${escapeHTML(cfg.url)}" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
+              <input id="modal-sb-url" type="url" required value="${escapeHTML(cfg.url)}" placeholder="https://fpestuftckgyuslkekrh.supabase.co" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Anon Public Key</label>
-              <input id="modal-sb-key" type="text" required value="${escapeHTML(cfg.anonKey)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
+              <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Publishable / Anon Public Key</label>
+              <input id="modal-sb-key" type="text" required value="${escapeHTML(cfg.anonKey)}" placeholder="sb_publishable_... atau eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
             </div>
 
             <div>
@@ -2408,7 +2441,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-navy-800">
               <div class="flex items-center gap-1.5">
                 ${
-                  cfg.url
+                  cfg.url || cfg.anonKey
                     ? `<button type="button" onclick="disconnectSupabaseConfig()" class="px-3 py-2 rounded-xl bg-rose-600/10 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-300 text-xs font-bold transition-all">Putuskan Cloud</button>`
                     : ''
                 }
@@ -2448,10 +2481,15 @@
       }
       supabaseClient = null;
       supabaseChannel = null;
+      lastCloudErrorDetail = '';
       supabaseConfig = { ...DEFAULT_SUPABASE_CONFIG };
-      updateCloudSyncBadge('offline', 'Cloud Lokal');
       closeUniversalModal();
-      showToast('Koneksi Supabase diputuskan. Aplikasi kembali ke mode penyimpanan lokal.');
+      if (supabaseConfig.url && supabaseConfig.anonKey) {
+        await initSupabaseCloudSync(true);
+      } else {
+        updateCloudSyncBadge('offline', 'Cloud Lokal');
+        showToast('Konfigurasi browser dibersihkan. Silakan masukkan Publishable / Anon Key Supabase Anda.');
+      }
     }
 
     // =========================================================================
@@ -3612,11 +3650,11 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Jam Mulai</label>
-                <input id="modal-sch-start" type="text" required value="${escapeHTML(item.startTime)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
+                <input id="modal-sch-start" type="text" required value="${escapeHTML(item.startTime)}" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Jam Selesai</label>
-                <input id="modal-sch-end" type="text" required value="${escapeHTML(item.endTime)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
+                <input id="modal-sch-end" type="text" required value="${escapeHTML(item.endTime)}" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
