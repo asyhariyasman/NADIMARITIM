@@ -8,6 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231D4ED8'/%3E%3Cstop offset='100%25' stop-color='%23071633'/%3E%3C/linearGradient%3E%3ClinearGradient id='gold' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23F59E0B'/%3E%3Cstop offset='100%25' stop-color='%23FBBF24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='28' fill='url(%23bg)'/%3E%3Cpath d='M36 45V38C36 35.5 38 34 40.5 34H46V29H54V22H66V29H74V34H79.5C82 34 84 35.5 84 38V45L60 35L36 45Z' fill='url(%23gold)'/%3E%3Cpath d='M32 58L28 49L60 36L92 49L88 58H81L84 51L60 41.5L36 51L39 58H32Z' fill='%23FFFFFF'/%3E%3Cpath d='M35 64H41L46 84L40 85L35 64ZM85 64H79L74 84L80 85L85 64Z' fill='%23E2E8F0'/%3E%3Cpath d='M24 61H47L51 53L56 71L60 44L65 77L69 57L73 61H96' stroke='%2322D3EE' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M26 83C41 92 52 89 60 83C68 89 79 92 94 83C80 96 68 94 60 88C52 94 40 96 26 83Z' fill='%23FFFFFF'/%3E%3Cpath d='M36 93C47 99 54 97 60 93C66 97 73 99 84 93C74 102 66 101 60 97C54 101 46 102 36 93Z' fill='%23BAE6FD'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -194,6 +195,13 @@
       <!-- Indikator Sesi Peran Terisolasi & Kontrol Sistem -->
       <div class="flex flex-wrap items-center gap-2">
         <div id="header-session-status" class="flex items-center gap-2"></div>
+
+        <!-- Status & Pengaturan Supabase Cloud Real-Time (Tersedia di Semua Halaman) -->
+        <button onclick="openSupabaseConfigModal()" id="btn-supabase-status" title="Konfigurasi Sinkronisasi Cloud Real-Time Antar Laptop (Supabase)" class="px-3 py-1.5 rounded-2xl bg-slate-100/90 dark:bg-navy-950/90 border border-slate-200/90 dark:border-navy-800 hover:border-ocean-500 text-xs font-bold flex items-center gap-1.5 transition-all">
+          <span id="supabase-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <i data-lucide="cloud" class="w-3.5 h-3.5 text-ocean-600 dark:text-sky-400"></i>
+          <span id="supabase-status-label" class="hidden sm:inline">Cloud Lokal</span>
+        </button>
 
         <!-- Backup / Restore / Reset JSON -->
         <div id="header-data-tools" class="hidden items-center gap-1 bg-slate-100/90 dark:bg-navy-950/90 p-1 rounded-2xl border border-slate-200/90 dark:border-navy-800">
@@ -423,6 +431,25 @@
                 <span>Masuk ke Portal Pembelajaran</span>
               </button>
             </form>
+
+            <!-- Sinkronisasi Lintas Profil / Perangkat di Halaman Login -->
+            <div class="pt-3 border-t border-white/10 space-y-2 text-[11px] text-sky-200/75">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>Sinkronisasi Cloud Antar Laptop:</span>
+                <button type="button" onclick="openSupabaseConfigModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ocean-500/20 hover:bg-ocean-500/30 border border-sky-400/30 text-sky-200 font-bold transition-all">
+                  <i data-lucide="cloud-cog" class="w-3 h-3 text-teal-300"></i>
+                  <span id="login-cloud-sync-btn-text">Hubungkan Supabase</span>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>Atau muat file cadangan manual:</span>
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-sky-400/25 text-sky-300 font-bold cursor-pointer transition-all">
+                  <i data-lucide="upload" class="w-3 h-3"></i>
+                  <span>Muat Backup JSON</span>
+                  <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -478,15 +505,15 @@
 
         <!-- 4 Kartu KPI Dinamis -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 pt-5 border-t border-slate-100 dark:border-navy-800 relative z-10">
-          <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-navy-950/90 border border-slate-200/80 dark:border-navy-800 card-elevated">
+          <div onclick="switchLecturerTab('users')" title="Klik untuk mengelola & menambahkan akun mahasiswa atau dosen" class="p-4 rounded-2xl bg-slate-50/90 dark:bg-navy-950/90 border border-slate-200/80 dark:border-navy-800 hover:border-ocean-500/60 cursor-pointer card-elevated transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Total Mahasiswa Ampuan</span>
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Akun Mahasiswa &amp; Dosen</span>
               <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-ocean-500 to-ocean-700 text-white flex items-center justify-center shadow-xs">
                 <i data-lucide="users" class="w-4 h-4"></i>
               </div>
             </div>
-            <p id="kpi-lec-students" class="text-xl sm:text-2xl font-extrabold text-navy-950 dark:text-white">84 Mahasiswa</p>
-            <p id="kpi-lec-courses-count" class="text-[11px] text-slate-500 mt-0.5">3 Mata Kuliah Semester IV</p>
+            <p id="kpi-lec-students" class="text-xl sm:text-2xl font-extrabold text-navy-950 dark:text-white">3 Mahasiswa</p>
+            <p id="kpi-lec-courses-count" class="text-[11px] font-semibold text-ocean-600 dark:text-sky-400 mt-0.5">Kelola &amp; Tambah Akun →</p>
           </div>
 
           <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-navy-950/90 border border-slate-200/80 dark:border-navy-800 card-elevated">
@@ -907,6 +934,25 @@
       <div id="lec-panel-users" class="lec-panel hidden space-y-6">
         <div id="users-management-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
+        <!-- Panduan Integrasi Akun & Impor Massal -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-ocean-50/90 via-white to-teal-50/90 dark:from-ocean-600/10 dark:via-navy-900 dark:to-teal-600/10 border border-ocean-200/80 dark:border-ocean-500/25 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-ocean-600 text-white">Siap Skala Kelas</span>
+              <span class="text-xs font-extrabold text-navy-900 dark:text-white">Penambahan Akun Satuan &amp; Impor Massal (CSV / Excel)</span>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Setiap akun dosen atau mahasiswa yang Anda tambahkan langsung aktif untuk login, tersinkronisasi ke Buku Nilai &amp; KHS, serta dapat dicadangkan kapan saja melalui tombol <strong>Backup</strong> di bilah atas.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openBulkImportAccountsModal('student')" class="px-4 py-2.5 rounded-xl bg-navy-900 dark:bg-ocean-600 hover:opacity-95 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Impor Massal (CSV / Excel)</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Daftar Akun Dosen Pengampu -->
         <div class="bg-white/95 dark:bg-navy-900/95 rounded-3xl p-6 border border-slate-200/90 dark:border-navy-800 shadow-lg space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -914,16 +960,22 @@
               <span class="px-3 py-1 rounded-full text-xs font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300">Otoritas Tenaga Pendidik</span>
               <h2 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">Manajemen Akun Dosen Pengampu</h2>
             </div>
-            <button type="button" onclick="openLecturerAccountModal('add')" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
-              <i data-lucide="user-plus" class="w-4 h-4"></i>
-              <span>Tambahkan Akun Dosen</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openBulkImportAccountsModal('lecturer')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 hover:border-ocean-500 border border-slate-200 dark:border-navy-700 text-xs font-bold flex items-center gap-1.5 transition-all">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-ocean-600 dark:text-sky-400"></i>
+                <span>Impor Dosen</span>
+              </button>
+              <button type="button" onclick="openLecturerAccountModal('add')" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Tambahkan Akun Dosen</span>
+              </button>
+            </div>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-navy-800">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th class="py-3 px-4">Nama Lengkap & Gelar</th>
+                  <th class="py-3 px-4">Nama Lengkap &amp; Gelar</th>
                   <th class="py-3 px-4">NIDN</th>
                   <th class="py-3 px-4">NUPTK</th>
                   <th class="py-3 px-4">Kata Sandi</th>
@@ -941,11 +993,11 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300">Peserta Didik Prodi D-III Studi Nautika</span>
-              <h3 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">Manajemen Akun Login Mahasiswa</h3>
-              <p id="lec-users-count-label" class="text-xs text-slate-500 mt-0.5">Menampilkan seluruh akun mahasiswa terdaftar</p>
+              <h2 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">Manajemen Akun Mahasiswa</h2>
+              <p id="lec-users-count-label" class="text-xs text-slate-500 mt-0.5">Menampilkan Akun Mahasiswa</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <input id="lec-users-search" type="text" oninput="renderUserManagement()" placeholder="Cari NIT atau nama..." class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs w-44" />
+              <input id="lec-users-search" type="text" oninput="renderUserManagement()" placeholder="Cari NIT / Nama..." class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs w-40 sm:w-48" />
               <select id="lec-users-semester-filter" onchange="renderUserManagement()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
                 <option value="ALL">Semua Semester</option>
                 <option value="Semester I">Semester I</option>
@@ -959,12 +1011,17 @@
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Ekspor CSV</span>
               </button>
+              <button type="button" onclick="openBulkImportAccountsModal('student')" class="px-3.5 py-2 rounded-xl bg-ocean-600/10 hover:bg-ocean-600 text-ocean-700 hover:text-white dark:text-sky-300 border border-ocean-500/25 text-xs font-bold flex items-center gap-1.5 transition-all">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Impor Massal</span>
+              </button>
               <button type="button" onclick="openStudentAccountModal('add')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
                 <i data-lucide="user-plus" class="w-4 h-4"></i>
                 <span>Tambahkan Mahasiswa</span>
               </button>
             </div>
           </div>
+
           <div class="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-navy-800">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -1000,15 +1057,15 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <h1 id="stu-header-name" class="text-xl sm:text-2xl font-extrabold text-navy-950 dark:text-white">Ahmad Fauzi</h1>
-                <span id="stu-header-nit" class="px-3 py-0.5 rounded-full text-xs font-mono font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
+                <span id="stu-header-nit" class="px-3 py-0.5 rounded-full text-xs font-mono font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-600/20 dark:text-teal-300 dark:border-teal-500/30">
                   NIT: 240104012
                 </span>
-                <span id="stu-portal-mode-badge" class="px-3 py-0.5 rounded-full text-xs font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300 border border-ocean-500/30">
+                <span id="stu-portal-mode-badge" class="px-3 py-0.5 rounded-full text-xs font-bold bg-ocean-50 text-ocean-700 border border-ocean-200 dark:bg-ocean-600/20 dark:text-sky-300 dark:border-ocean-500/30">
                   Layanan Aktif: Pembelajaran
                 </span>
               </div>
               <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
-                <i data-lucide="compass" class="w-3.5 h-3.5 text-teal-600"></i>
+                <i data-lucide="anchor" class="w-3.5 h-3.5 text-teal-600"></i>
                 <span>Program Studi D-III Studi Nautika • Politeknik Pelayaran Sumatera Barat</span>
               </p>
             </div>
@@ -1538,7 +1595,13 @@
           <span class="text-[#071A36] dark:text-white">Nadi</span><span class="text-[#0277BD] dark:text-sky-400">Maritim</span> — Navigasi Akademik Digital Maritim
         </span>
       </div>
-      <span>Instrumen Tridharma Pendidikan & Pengajaran</span>
+      <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+        <span>Instrumen Tridharma Pendidikan &amp; Pengajaran</span>
+        <span class="text-slate-300 dark:text-slate-600">•</span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-display font-bold text-[11px] bg-slate-500/5 text-slate-500 dark:bg-slate-400/10 dark:text-slate-400 border border-slate-300/70 dark:border-slate-700/70">
+          Riyas
+        </span>
+      </div>
     </div>
   </footer>
 
@@ -1548,6 +1611,15 @@
   <script>
     const STORAGE_KEY = 'NADIMARITIM_POLTEKPEL_SUMBAR_V2';
     const THEME_KEY = 'NADIMARITIM_THEME_V1';
+    const SUPABASE_CFG_KEY = 'NADIMARITIM_SUPABASE_CONFIG_V1';
+
+    // Opsional: Anda dapat mengisi URL & Anon Key langsung di sini sebelum push ke GitHub
+    // agar seluruh laptop otomatis terhubung tanpa perlu input manual di browser.
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: '',
+      anonKey: '',
+      roomId: 'poltekpel-sumbar-nautika-2026'
+    };
 
     const nowInit = new Date();
     const daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -1866,17 +1938,23 @@
               summary: 'Praktikum wajib di Chart Room menggunakan jangka semat, mistar jajar, dan peta laut kertas.',
               articles: [
                 'Pasal 1 (Perlengkapan Chart Room): Mahasiswa wajib membawa jangka semat, mistar jajar/segitiga navigasi, pensil 2B, dan penghapus lunak pada setiap praktikum peta.',
-                'Pasal 2 (Bobot Evaluasi): Kehadiran (10%), Tugas Plotting Peta (20%), Praktik Simulator Radar/ECDIS (20%), UTS (25%), dan UAS (25%).',
-                'Pasal 3 (Kehadiran Minimal): Kehadiran minimal 80% merupakan syarat mutlak untuk mengikuti UAS dan ujian praktik simulator.'
+                'Pasal 2 (Bobot Evaluasi): Kehadiran (10%), Tugas Plotting Peta (20%), Praktik Simulator Radar/ECDIS (20%), UTS (25%), dan UAS (25%).'
               ]
             },
             meetings: [
               {
                 meeting: 1,
                 method: 'Tatap Muka',
-                title: 'Bentuk Bumi, Lintang, Bujur, dan Satuan Jarak Navigasi',
-                description: 'Konsep Nautical Mile, Knot, dan pembacaan skala lintang pada peta Mercator.',
-                fileName: 'Pertemuan01_Dasar_Navigasi.pdf'
+                title: 'Bentuk Bumi, Lintang, Bujur & Proyeksi Peta Mercator',
+                description: 'Membahas konsep rhumb line, skala lintang, dan pembacaan simbol pada Peta Laut.',
+                fileName: 'Pertemuan01_Peta_Mercator.pdf'
+              },
+              {
+                meeting: 8,
+                method: 'Praktikum',
+                title: 'Baringan Benda Darat & Koreksi Variasi serta Deviasi Kompas',
+                description: 'Menentukan posisi kapal dengan baringan silang dan menghitung salah tunjuk pedoman magnet.',
+                fileName: 'Pertemuan08_Baringan_Kompas.pdf'
               }
             ]
           },
@@ -1888,18 +1966,15 @@
               updatedAt: '04 Sep 2026',
               fileDataUrl: '',
               fileType: '',
-              summary: '5 prinsip pemuatan, perhitungan Stowage Factor, Broken Stowage, serta regulasi muatan berbahaya IMDG Code.',
+              summary: 'Stowage factor, broken stowage, perencanaan muatan kontainer (Bay Plan), muatan berbahaya IMDG Code, dan perawatan ruang muat.',
               cpmk: [
-                'CPMK-1: Mampu menerapkan 5 prinsip utama penanganan dan pengaturan muatan untuk keselamatan kapal dan muatan.',
-                'CPMK-2: Mampu menghitung kapasitas ruang muat (Bale/Grain Capacity), Stowage Factor, dan Broken Stowage.',
-                'CPMK-3: Mampu menyusun Stowage Plan dan menerapkan prosedur pemisahan muatan berbahaya sesuai IMDG Code.'
+                'CPMK-1: Mampu menghitung kapasitas ruang muat menggunakan Stowage Factor dan Broken Stowage.',
+                'CPMK-2: Mampu menyusun Bay Plan peti kemas serta menerapkan segregasi muatan berbahaya sesuai IMDG Code.'
               ],
               weeklyPlan: [
-                { week: '1–3', topic: '5 Prinsip Pemuatan & Persiapan Ruang Muat (Hold Preparation)', indicator: 'Kelengkapan daftar periksa pembersihan palka dan sistem bilga.', method: 'Tatap Muka' },
-                { week: '4–7', topic: 'Perhitungan Stowage Factor (SF), Broken Stowage & Deadweight', indicator: 'Ketepatan alokasi tonase dan volume muatan per palka.', method: 'Praktikum Perhitungan' },
-                { week: '8', topic: 'Evaluasi Tengah Semester (UTS)', indicator: 'Penyelesaian kasus pemuatan kapal general cargo.', method: 'Ujian Tertulis' },
-                { week: '9–12', topic: 'Penyusunan Stowage Plan, Cargo Manifest & Lashing Muatan', indicator: 'Rancangan Stowage Plan tanpa overstowage dan menjaga trim optimal.', method: 'Lab Cargo Handling' },
-                { week: '13–16', topic: 'Penanganan Muatan Berbahaya (IMDG Code) & Evaluasi Akhir', indicator: 'Ketepatan klasifikasi label bahaya dan tabel segregasi muatan.', method: 'Studi Kasus & UAS' }
+                { week: '1–4', topic: 'Prinsip Dasar Pemuatan, Stowage Factor & Broken Stowage', indicator: 'Ketepatan perhitungan volume ruang muat dan tonase muatan.', method: 'Tatap Muka' },
+                { week: '5–8', topic: 'Pemuatan Peti Kemas, Bay Plan & Lashing System', indicator: 'Kemampuan menyusun Bay Plan dan menghitung gaya lashing.', method: 'Praktikum iStow & UTS' },
+                { week: '9–16', topic: 'Muatan Berbahaya (IMDG Code), Muatan Curah & UAS', indicator: 'Ketepatan klasifikasi dan segregasi muatan berbahaya.', method: 'Studi Kasus & UAS' }
               ]
             },
             contract: {
@@ -1907,88 +1982,78 @@
               updatedAt: '04 Sep 2026',
               fileDataUrl: '',
               fileType: '',
-              summary: 'Setiap mahasiswa wajib menyusun dokumen Stowage Plan dan Cargo Manifest kapal general cargo.',
+              summary: 'Studi kasus penyusunan stowage plan kapal kontainer dan bulk carrier sesuai standar IMO.',
               articles: [
-                'Pasal 1 (Tugas Proyek Stowage Plan): Setiap mahasiswa wajib menyerahkan proyek akhir rancangan Stowage Plan sebelum pelaksanaan UAS.',
-                'Pasal 2 (Komponen Penilaian): Kehadiran (10%), Tugas & Kuis (20%), Praktik Cargo Handling (20%), UTS (25%), dan UAS (25%).',
-                'Pasal 3 (Syarat Kehadiran): Minimal 80% kehadiran dari total pertemuan perkuliahan yang terjadwal.'
+                'Pasal 1 (Keselamatan Kerja): Mahasiswa wajib memahami prosedur keselamatan ruang muat dan ventilasi palka.',
+                'Pasal 2 (Bobot Evaluasi): Kehadiran (10%), Tugas Stowage Plan (20%), Praktik Lab (20%), UTS (25%), dan UAS (25%).'
               ]
             },
             meetings: [
               {
                 meeting: 1,
                 method: 'Tatap Muka',
-                title: '5 Prinsip Utama Penanganan & Pengaturan Muatan',
-                description: 'Melindungi kapal, melindungi muatan, pemanfaatan ruang muat maksimal, bongkar muat sistematis, melindungi awak.',
-                fileName: 'Pertemuan01_Prinsip_Pemuatan.pdf'
+                title: 'Prinsip Dasar Pemuatan, Stowage Factor & Broken Stowage',
+                description: 'Perhitungan kapasitas ruang palka dan optimasi penempatan muatan umum.',
+                fileName: 'Pertemuan01_Stowage_Factor.pdf'
+              },
+              {
+                meeting: 8,
+                method: 'Praktikum',
+                title: 'Penyusunan Bay Plan Peti Kemas & Segregasi IMDG Code',
+                description: 'Praktik pengisian slot kontainer dengan memperhatikan batas berat tumpukan (stack weight).',
+                fileName: 'Pertemuan08_BayPlan_IMDG.pdf'
               }
             ]
           }
         },
         completedMaterials: {
-          '240104012': ['NTK-402-1', 'NTK-402-7']
+          '240104012': ['NTK-402-1', 'NTK-402-7', 'NTK-305-1']
         },
         guidanceLogs: [
           {
-            id: 'GUID-01',
+            id: 'GUID-101',
             nit: '240104012',
             studentName: 'Ahmad Fauzi',
             title: 'Analisis Pengaruh Free Surface Effect terhadap Stabilitas Melintang Kapal Perintis KM. Sabuk Nusantara 68 pada Kondisi Muatan Sebagian',
             session: 3,
             chapter: 'Bab III Metode Penelitian',
             progress: 65,
-            date: '04 Des 2026',
-            discussion: 'Konsultasi rumus perhitungan Free Surface Moment (FSM) dan validasi data tabel hidrostatik kapal.',
-            fileName: 'Draft_Bab3_AhmadFauzi_Rev1.pdf',
+            date: '02 Des 2026',
+            discussion: 'Konsultasi rumus perhitungan momen inersia permukaan bebas tangki bahan bakar dan air tawar.',
+            fileName: 'Draft_Bab3_AhmadFauzi_240104012.pdf',
             fileDataUrl: '',
             fileType: 'application/pdf',
             status: 'ACC / Disetujui',
-            lecturerNote: 'Metodologi dan rumus koreksi FSM sudah tepat. Silakan lanjutkan pengolahan data pada Bab IV.'
+            lecturerNote: 'Metodologi perhitungan sudah tepat, silakan lanjutkan pengolahan data pada Bab IV.'
           },
           {
-            id: 'GUID-02',
+            id: 'GUID-102',
             nit: '240104015',
             studentName: 'Budi Santoso',
-            title: 'Optimalisasi Penggunaan ECDIS dalam Alur Pelayaran Sempit Selat Sunda',
+            title: 'Optimalisasi Perencanaan Pelayaran (Passage Planning) Menggunakan ECDIS pada Alur Pelayaran Sempit Selat Malaka',
             session: 2,
             chapter: 'Bab II Tinjauan Pustaka',
-            progress: 40,
-            date: '06 Des 2026',
-            discussion: 'Penambahan referensi regulasi IMO Performance Standards for ECDIS.',
-            fileName: 'Draft_Bab2_BudiSantoso.pdf',
-            fileDataUrl: '',
-            fileType: 'application/pdf',
-            status: 'Perlu Revisi',
-            lecturerNote: 'Tambahkan kutipan aturan SOLAS Chapter V Regulation 19 terkait kewajiban pemasangan ECDIS.'
-          },
-          {
-            id: 'GUID-03',
-            nit: '240104019',
-            studentName: 'Citra Lestari',
-            title: 'Penerapan IMDG Code pada Penanganan Muatan Kimia Cair di Pelabuhan Teluk Bayur',
-            session: 4,
-            chapter: 'Bab IV Hasil & Pembahasan',
-            progress: 80,
-            date: '07 Des 2026',
-            discussion: 'Pemeriksaan tabel segregasi muatan berbahaya kelas 3 dan kelas 8.',
-            fileName: 'Draft_Bab4_CitraLestari.pdf',
+            progress: 45,
+            date: '04 Des 2026',
+            discussion: 'Penambahan referensi regulasi IMO Resolution A.893(21) tentang Guidelines for Voyage Planning.',
+            fileName: 'Draft_Bab2_BudiSantoso_240104015.pdf',
             fileDataUrl: '',
             fileType: 'application/pdf',
             status: 'Menunggu Review',
-            lecturerNote: 'Belum ada catatan revisi.'
+            lecturerNote: 'Menunggu telaah dosen pembimbing.'
           }
         ],
         studentSidangLogs: [
           {
-            id: 'SID-01',
+            id: 'SID-101',
             nit: '240104012',
             studentName: 'Ahmad Fauzi',
             type: 'Seminar Proposal KIT',
-            date: '2026-11-18',
+            date: '2026-11-28',
             title: 'Analisis Pengaruh Free Surface Effect terhadap Stabilitas Melintang Kapal Perintis KM. Sabuk Nusantara 68 pada Kondisi Muatan Sebagian',
             examiners: 'Asyhari Yasman, S.Tr.Pel., M.T.',
-            notes: 'Seminar proposal berjalan lancar. Penambahan variabel kondisi trim kapal pada skenario pemuatan telah direvisi dan disahkan.',
-            fileName: 'Revisi_Sempro_240104012_AhmadFauzi.pdf',
+            notes: 'Perbaikan rumusan masalah dan penambahan tabel hidrostatik kapal pada lampiran proposal.',
+            fileName: 'Revisi_Sempro_240104012.pdf',
             fileDataUrl: '',
             fileType: 'application/pdf',
             status: 'Lulus / Disahkan'
@@ -1996,67 +2061,36 @@
         ],
         examinedStudents: [
           {
-            id: 'EX-01',
-            sidangLogId: 'SID-01',
-            date: '18 Nov 2026',
+            id: 'EX-101',
+            sidangLogId: 'SID-101',
+            date: '28 Nov 2026',
             nit: '240104012',
             name: 'Ahmad Fauzi',
             type: 'Seminar Proposal KIT',
             title: 'Analisis Pengaruh Free Surface Effect terhadap Stabilitas Melintang Kapal Perintis KM. Sabuk Nusantara 68 pada Kondisi Muatan Sebagian',
-            revisionFileName: 'Revisi_Sempro_240104012_AhmadFauzi.pdf',
+            revisionFileName: 'Revisi_Sempro_240104012.pdf',
             revisionFileDataUrl: '',
             revisionFileType: 'application/pdf',
-            revisionNotes: 'Penambahan variabel kondisi trim kapal pada skenario pemuatan telah direvisi dan disahkan.',
-            scores: { presentation: 89, mastery: 91, methodology: 88, qa: 90 },
+            revisionNotes: 'Telah memperbaiki rumusan masalah dan melampirkan tabel hidrostatik kapal.',
+            scores: { presentation: 89, mastery: 88, methodology: 87, qa: 90 },
             status: 'Lulus / Disahkan'
-          },
-          {
-            id: 'EX-02',
-            sidangLogId: '',
-            date: '28 Nov 2026',
-            nit: '230104004',
-            name: 'Rizky Ramadhan',
-            type: 'Sidang Akhir KIT',
-            title: 'Analisis Efektivitas Penggunaan Radar ARPA dalam Pencegahan Tubrukan di Alur Pelayaran Barat Surabaya',
-            revisionFileName: 'Revisi_Akhir_KIT_230104004.pdf',
-            revisionFileDataUrl: '',
-            revisionFileType: 'application/pdf',
-            revisionNotes: 'Revisi akhir bab kesimpulan dan lampiran plotting radar telah diverifikasi.',
-            scores: { presentation: 88, mastery: 90, methodology: 86, qa: 89 },
-            status: 'Lulus'
-          },
-          {
-            id: 'EX-03',
-            sidangLogId: '',
-            date: '02 Des 2026',
-            nit: '230104011',
-            name: 'Nadia Putri',
-            type: 'Seminar Proposal KIT',
-            title: 'Studi Perbandingan Stabilitas Kapal Ro-Ro Sebelum dan Sesudah Pemasangan Car Deck Tambahan',
-            revisionFileName: 'Revisi_Sempro_230104011.pdf',
-            revisionFileDataUrl: '',
-            revisionFileType: 'application/pdf',
-            revisionNotes: 'Perbaikan sitasi regulasi IMO telah diunggah.',
-            scores: { presentation: 84, mastery: 82, methodology: 80, qa: 83 },
-            status: 'Lulus dengan Revisi'
           }
         ],
         gradebook: {
           'NTK-402': [
-            { nit: '240104012', name: 'Ahmad Fauzi', attendance: 87.5, assignment: 94.0, simulator: 90.0, uts: 86.0, uas: 89.0 },
-            { nit: '240104015', name: 'Budi Santoso', attendance: 100.0, assignment: 84.0, simulator: 86.0, uts: 81.0, uas: 83.0 },
-            { nit: '240104019', name: 'Citra Lestari', attendance: 93.8, assignment: 87.5, simulator: 85.0, uts: 80.0, uas: 82.0 },
-            { nit: '240104021', name: 'Dimas Pratama', attendance: 87.5, assignment: 78.0, simulator: 80.0, uts: 75.0, uas: 77.0 }
+            { nit: '240104012', name: 'Ahmad Fauzi', attendance: 95, assignment: 94, simulator: 92, uts: 88, uas: 90 },
+            { nit: '240104015', name: 'Budi Santoso', attendance: 90, assignment: 86, simulator: 88, uts: 84, uas: 85 },
+            { nit: '240104019', name: 'Citra Lestari', attendance: 92, assignment: 90, simulator: 91, uts: 87, uas: 89 }
           ],
           'NTK-305': [
-            { nit: '240104012', name: 'Ahmad Fauzi', attendance: 93.8, assignment: 88.0, simulator: 91.0, uts: 85.0, uas: 87.0 },
-            { nit: '240104015', name: 'Budi Santoso', attendance: 93.8, assignment: 84.0, simulator: 83.0, uts: 80.0, uas: 82.0 },
-            { nit: '240104019', name: 'Citra Lestari', attendance: 100.0, assignment: 90.0, simulator: 88.0, uts: 86.0, uas: 88.0 }
+            { nit: '240104012', name: 'Ahmad Fauzi', attendance: 94, assignment: 88, simulator: 90, uts: 86, uas: 88 },
+            { nit: '240104015', name: 'Budi Santoso', attendance: 88, assignment: 85, simulator: 86, uts: 82, uas: 84 },
+            { nit: '240104019', name: 'Citra Lestari', attendance: 96, assignment: 92, simulator: 93, uts: 90, uas: 91 }
           ],
           'NTK-408': [
-            { nit: '240104012', name: 'Ahmad Fauzi', attendance: 93.8, assignment: 91.0, simulator: 89.0, uts: 87.0, uas: 88.0 },
-            { nit: '240104015', name: 'Budi Santoso', attendance: 87.5, assignment: 82.0, simulator: 84.0, uts: 79.0, uas: 81.0 },
-            { nit: '240104019', name: 'Citra Lestari', attendance: 93.8, assignment: 85.0, simulator: 84.0, uts: 82.0, uas: 85.0 }
+            { nit: '240104012', name: 'Ahmad Fauzi', attendance: 92, assignment: 89, simulator: 88, uts: 85, uas: 87 },
+            { nit: '240104015', name: 'Budi Santoso', attendance: 90, assignment: 84, simulator: 85, uts: 81, uas: 83 },
+            { nit: '240104019', name: 'Citra Lestari', attendance: 94, assignment: 91, simulator: 90, uts: 88, uas: 90 }
           ]
         },
         teachingEvaluations: [
@@ -2064,351 +2098,902 @@
             id: 'EVAL-101',
             courseCode: 'NTK-402',
             courseName: 'Konstruksi dan Stabilitas Kapal',
-            nit: '240104015',
-            studentName: 'Budi Santoso',
+            nit: '240104012',
+            studentName: 'Ahmad Fauzi',
             scores: [4, 4, 4, 4],
             average: 4.0,
-            comment: 'Simulasi perhitungan Free Surface Effect pada Full Mission Bridge Simulator sangat membantu pemahaman praktis.',
-            submittedAt: '08 Des 2026, 10:45 WIB',
-            updatedAt: ''
-          },
-          {
-            id: 'EVAL-102',
-            courseCode: 'NTK-305',
-            courseName: 'Navigasi Datar & Elektronik',
-            nit: '240104019',
-            studentName: 'Citra Lestari',
-            scores: [4, 4, 3, 4],
-            average: 3.75,
-            comment: 'Praktikum plotting peta laut dan ECDIS sangat sistematis dan mudah diikuti.',
-            submittedAt: '09 Des 2026, 13:20 WIB',
+            comment: 'Penjelasan konsep stabilitas kapal dan simulasi di Full Mission Bridge Simulator sangat mudah dipahami.',
+            submittedAt: '06 Des 2026, 11:20 WIB',
             updatedAt: ''
           }
         ]
       };
     }
 
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...getDefaultState(), ...parsed };
+        }
+      } catch (err) {
+        console.warn('Gagal memuat data lokal, menggunakan state awal:', err);
+      }
+      return getDefaultState();
+    }
+
     let state = loadStateFromStorage();
-    let runtimeFiles = {
-      proofDataUrl: '',
+
+    const runtimeFiles = {
+      loginSelectedStudentMode: 'pembelajaran',
+      activeMaterialCourse: 'NTK-402',
+      activeGradebookCourse: 'NTK-402',
+      activeEvalCourse: 'NTK-402',
+      evalScores: [4, 4, 4, 4],
+      taskFileName: '',
+      taskFileType: '',
       proofFileName: '',
-      meetingFileName: '',
+      proofDataUrl: '',
       guidanceFileName: '',
       guidanceFileDataUrl: '',
       guidanceFileType: '',
       sidangFileName: '',
       sidangFileDataUrl: '',
       sidangFileType: '',
-      taskFileName: '',
-      taskFileDataUrl: '',
-      taskFileType: '',
-      modalDocDataUrl: '',
-      modalDocFileType: '',
-      blobCache: {},
-      activeMaterialCourse: 'NTK-402',
-      activeGradebookCourse: 'NTK-402',
-      activeEvalCourse: 'NTK-402',
-      evalScores: [4, 4, 4, 4],
-      loginSelectedStudentMode: 'pembelajaran'
+      blobCache: {}
     };
 
-    function loadStateFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const def = getDefaultState();
-          const merged = { ...def, ...parsed };
-          if (merged.activeLecturer && merged.activeLecturer.name === 'Asyhari Yasman, S.ST., M.T.') {
-            merged.activeLecturer.name = 'Asyhari Yasman, S.Tr.Pel., M.T.';
-          }
-          if (!Array.isArray(merged.quizzes) || !merged.quizzes.length) {
-            merged.quizzes = def.quizzes;
-            merged.activeQuizId = def.activeQuizId;
-          }
-          if (!Array.isArray(merged.studentSidangLogs)) {
-            merged.studentSidangLogs = def.studentSidangLogs;
-          }
-          if (!merged.studentPortalMode) {
-            merged.studentPortalMode = 'pembelajaran';
-          }
-          if (Array.isArray(merged.teachingEvaluations)) {
-            merged.teachingEvaluations = merged.teachingEvaluations.map((ev, idx) => {
-              const cCode = ev.courseCode || 'NTK-402';
-              const cName = ev.courseName || (merged.courseMaterials[cCode]?.name || cCode);
-              const stu = (merged.studentAccounts || []).find((s) => s.nit === ev.nit);
-              return {
-                id: ev.id || `EVAL-MIG-${idx + 1}`,
-                courseCode: cCode,
-                courseName: cName,
-                nit: ev.nit || '240104012',
-                studentName: ev.studentName || (stu ? stu.name : 'Mahasiswa'),
-                scores: Array.isArray(ev.scores) && ev.scores.length === 4 ? ev.scores : [4, 4, 4, 4],
-                average: typeof ev.average === 'number' ? ev.average : 4.0,
-                comment: ev.comment || '',
-                submittedAt: ev.submittedAt || 'Baru saja',
-                updatedAt: ev.updatedAt || ''
-              };
-            });
-          }
-          return merged;
-        }
-      } catch (err) {
-        console.error('Gagal memuat state dari localStorage:', err);
-      }
-      return getDefaultState();
-    }
-
-    function saveStateToStorage() {
+    function saveStateToStorage(skipCloudPush = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
-        console.warn('Penyimpanan lokal penuh atau dibatasi:', err);
+        console.warn('Penyimpanan lokal penuh, membersihkan cache lampiran lama agar data akun tetap tersimpan:', err);
+        try {
+          // Bersihkan payload dataUrl besar agar akun pengguna & data akademik tetap tersimpan
+          (state.attendanceRecords || []).forEach((r) => { r.proofDataUrl = ''; });
+          (state.guidanceLogs || []).forEach((g) => { g.fileDataUrl = ''; });
+          (state.studentSidangLogs || []).forEach((s) => { s.fileDataUrl = ''; });
+          (state.examinedStudents || []).forEach((ex) => { ex.revisionFileDataUrl = ''; });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (retryErr) {
+          showToast('Peringatan: Penyimpanan browser dibatasi. Gunakan fitur Backup JSON untuk menyimpan akun.');
+        }
+      }
+
+      if (!skipCloudPush) {
+        scheduleCloudSyncPush();
       }
     }
 
     // =========================================================================
-    // 1. TEMA (LIGHT / SIMULATOR DARK MODE) & KRONOMETER WAKTU WIB
+    // 0. MESIN SINKRONISASI CLOUD REAL-TIME ANTAR LAPTOP (SUPABASE)
     // =========================================================================
-    function initTheme() {
-      const saved = localStorage.getItem(THEME_KEY);
-      const isDark = saved === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
-      const moon = document.getElementById('icon-theme-moon');
-      const sun = document.getElementById('icon-theme-sun');
-      if (moon && sun) {
-        moon.classList.toggle('hidden', isDark);
-        sun.classList.toggle('hidden', !isDark);
+    let supabaseClient = null;
+    let supabaseChannel = null;
+    let cloudPushTimer = null;
+    let isApplyingRemoteState = false;
+    let lastCloudSyncTime = '';
+
+    function loadSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            url: (parsed.url || DEFAULT_SUPABASE_CONFIG.url || '').trim(),
+            anonKey: (parsed.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '').trim(),
+            roomId: (parsed.roomId || DEFAULT_SUPABASE_CONFIG.roomId || 'poltekpel-sumbar-nautika-2026').trim()
+          };
+        }
+      } catch (err) {
+        console.warn('Gagal membaca konfigurasi Supabase:', err);
       }
+      return { ...DEFAULT_SUPABASE_CONFIG };
+    }
+
+    let supabaseConfig = loadSupabaseConfig();
+
+    function updateCloudSyncBadge(status, labelText) {
+      const dot = document.getElementById('supabase-status-dot');
+      const label = document.getElementById('supabase-status-label');
+      const loginBtnText = document.getElementById('login-cloud-sync-btn-text');
+
+      if (dot) {
+        if (status === 'connected') {
+          dot.className = 'w-2 h-2 rounded-full bg-teal-400 animate-pulse';
+        } else if (status === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
+        } else if (status === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        }
+      }
+      if (label) label.textContent = labelText;
+      if (loginBtnText) {
+        loginBtnText.textContent = status === 'connected' ? 'Cloud Real-Time Aktif' : 'Hubungkan Supabase';
+      }
+    }
+
+    function buildSyncablePayload() {
+      // Pisahkan sesi tampilan lokal (currentView, activeLecturer, activeStudent) agar tiap laptop tetap terisolasi perannya
+      const clone = JSON.parse(JSON.stringify(state));
+      delete clone.currentView;
+      delete clone.activeLecturer;
+      delete clone.activeStudent;
+      delete clone.studentPortalMode;
+      delete clone.activeLecturerTab;
+      return clone;
+    }
+
+    function mergeRemotePayloadIntoLocalState(remotePayload) {
+      if (!remotePayload || typeof remotePayload !== 'object') return;
+      isApplyingRemoteState = true;
+      try {
+        const preservedSession = {
+          currentView: state.currentView,
+          activeLecturer: state.activeLecturer,
+          activeStudent: state.activeStudent,
+          studentPortalMode: state.studentPortalMode,
+          activeLecturerTab: state.activeLecturerTab
+        };
+        state = {
+          ...getDefaultState(),
+          ...remotePayload,
+          ...preservedSession
+        };
+        saveStateToStorage(true);
+        if (state.currentView !== 'login') {
+          refreshAllViews();
+        }
+        const now = new Date();
+        lastCloudSyncTime = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} WIB`;
+        updateCloudSyncBadge('connected', 'Cloud Real-Time');
+      } finally {
+        isApplyingRemoteState = false;
+      }
+    }
+
+    async function initSupabaseCloudSync(announce = false) {
+      supabaseConfig = loadSupabaseConfig();
+      if (!supabaseConfig.url || !supabaseConfig.anonKey || !window.supabase) {
+        updateCloudSyncBadge('offline', 'Cloud Lokal');
+        return;
+      }
+
+      try {
+        updateCloudSyncBadge('syncing', 'Menghubungkan...');
+        if (supabaseChannel && supabaseClient) {
+          await supabaseClient.removeChannel(supabaseChannel);
+        }
+
+        supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
+        const roomId = supabaseConfig.roomId || 'poltekpel-sumbar-nautika-2026';
+
+        // 1. Tarik data terbaru dari Cloud saat halaman dibuka
+        const { data, error } = await supabaseClient
+          .from('nadimaritim_cloud_sync')
+          .select('payload, updated_at')
+          .eq('room_id', roomId)
+          .maybeSingle();
+
+        if (error) {
+          console.error('Supabase fetch error:', error);
+          updateCloudSyncBadge('error', 'Gagal Cloud');
+          if (announce) showToast(`Gagal terhubung ke Supabase: ${error.message}`);
+          return;
+        }
+
+        if (data && data.payload) {
+          mergeRemotePayloadIntoLocalState(data.payload);
+        } else {
+          // Jika room masih kosong di cloud, unggah data awal
+          await pushStateToSupabaseNow();
+        }
+
+        // 2. Berlangganan pembaruan Real-Time antar laptop
+        supabaseChannel = supabaseClient
+          .channel(`nadimaritim-room-${roomId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'nadimaritim_cloud_sync',
+              filter: `room_id=eq.${roomId}`
+            },
+            (payload) => {
+              if (payload.new && payload.new.payload) {
+                mergeRemotePayloadIntoLocalState(payload.new.payload);
+                showToast('Data baru tersinkron otomatis dari Cloud Real-Time!');
+              }
+            }
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              updateCloudSyncBadge('connected', 'Cloud Real-Time');
+              if (announce) showToast('Terhubung ke Supabase Cloud Real-Time Antar Laptop!');
+            }
+          });
+      } catch (err) {
+        console.error('Supabase init exception:', err);
+        updateCloudSyncBadge('error', 'Gagal Cloud');
+        if (announce) showToast('Terjadi kesalahan saat menghubungkan Supabase.');
+      }
+    }
+
+    function scheduleCloudSyncPush() {
+      if (isApplyingRemoteState) return;
+      if (!supabaseClient || !supabaseConfig.url || !supabaseConfig.anonKey) return;
+
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        pushStateToSupabaseNow();
+      }, 450);
+    }
+
+    async function pushStateToSupabaseNow(manualTrigger = false) {
+      if (!supabaseClient || !supabaseConfig.url || !supabaseConfig.anonKey) return;
+      try {
+        updateCloudSyncBadge('syncing', 'Menyinkronkan...');
+        const roomId = supabaseConfig.roomId || 'poltekpel-sumbar-nautika-2026';
+        const { error } = await supabaseClient
+          .from('nadimaritim_cloud_sync')
+          .upsert(
+            {
+              room_id: roomId,
+              payload: buildSyncablePayload(),
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: 'room_id' }
+          );
+
+        if (error) {
+          console.error('Supabase push error:', error);
+          updateCloudSyncBadge('error', 'Gagal Sinkron');
+          if (manualTrigger) showToast(`Gagal mengirim data ke Supabase: ${error.message}`);
+          return;
+        }
+
+        const now = new Date();
+        lastCloudSyncTime = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} WIB`;
+        updateCloudSyncBadge('connected', 'Cloud Real-Time');
+        if (manualTrigger) showToast('Seluruh data berhasil disinkronkan ke Cloud Supabase!');
+      } catch (err) {
+        console.error('Supabase push exception:', err);
+        updateCloudSyncBadge('error', 'Gagal Sinkron');
+      }
+    }
+
+    function openSupabaseConfigModal() {
+      const cfg = loadSupabaseConfig();
+      const isConnected = Boolean(cfg.url && cfg.anonKey && supabaseClient);
+
+      openUniversalModal(
+        'Sinkronisasi Cloud Otomatis (Real-Time Antar Laptop)',
+        'Integrasi Basis Cloud Gratis Supabase',
+        `
+          <form onsubmit="saveSupabaseConfig(event)" class="space-y-3.5">
+            <div class="p-3.5 rounded-2xl bg-ocean-50/80 dark:bg-ocean-600/10 border border-ocean-200 dark:border-ocean-500/25 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-navy-900 dark:text-white">Status Koneksi Cloud:</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  isConnected
+                    ? 'bg-teal-600/15 text-teal-700 dark:text-teal-300'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                }">${isConnected ? `Terhubung (${lastCloudSyncTime || 'Aktif'})` : 'Mode Penyimpanan Lokal'}</span>
+              </div>
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Masukkan <strong>Project URL</strong> dan <strong>Anon Public Key</strong> dari proyek Supabase gratis Anda agar akun mahasiswa, presensi, kuis, dan nilai langsung tersinkron real-time antar laptop setelah deploy di GitHub.
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Project URL</label>
+              <input id="modal-sb-url" type="url" required value="${escapeHTML(cfg.url)}" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Anon Public Key</label>
+              <input id="modal-sb-key" type="text" required value="${escapeHTML(cfg.anonKey)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Kode Ruang Sinkronisasi (Room ID Kelas)</label>
+              <input id="modal-sb-room" type="text" required value="${escapeHTML(cfg.roomId)}" placeholder="poltekpel-sumbar-nautika-2026" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs font-bold" />
+              <p class="text-[11px] text-slate-400 mt-1">Gunakan Kode Ruang yang sama pada laptop dosen dan seluruh mahasiswa.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-navy-800">
+              <div class="flex items-center gap-1.5">
+                ${
+                  cfg.url
+                    ? `<button type="button" onclick="disconnectSupabaseConfig()" class="px-3 py-2 rounded-xl bg-rose-600/10 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-300 text-xs font-bold transition-all">Putuskan Cloud</button>`
+                    : ''
+                }
+                ${
+                  isConnected
+                    ? `<button type="button" onclick="pushStateToSupabaseNow(true)" class="px-3 py-2 rounded-xl bg-teal-600/15 hover:bg-teal-600 text-teal-700 hover:text-white dark:text-teal-300 text-xs font-bold transition-all">Sinkronkan Sekarang</button>`
+                    : ''
+                }
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold">Simpan &amp; Hubungkan</button>
+              </div>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    async function saveSupabaseConfig(e) {
+      e.preventDefault();
+      const newCfg = {
+        url: document.getElementById('modal-sb-url').value.trim().replace(/\/$/, ''),
+        anonKey: document.getElementById('modal-sb-key').value.trim(),
+        roomId: document.getElementById('modal-sb-room').value.trim() || 'poltekpel-sumbar-nautika-2026'
+      };
+      localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(newCfg));
+      supabaseConfig = newCfg;
+      closeUniversalModal();
+      await initSupabaseCloudSync(true);
+    }
+
+    async function disconnectSupabaseConfig() {
+      localStorage.removeItem(SUPABASE_CFG_KEY);
+      if (supabaseChannel && supabaseClient) {
+        await supabaseClient.removeChannel(supabaseChannel);
+      }
+      supabaseClient = null;
+      supabaseChannel = null;
+      supabaseConfig = { ...DEFAULT_SUPABASE_CONFIG };
+      updateCloudSyncBadge('offline', 'Cloud Lokal');
+      closeUniversalModal();
+      showToast('Koneksi Supabase diputuskan. Aplikasi kembali ke mode penyimpanan lokal.');
+    }
+
+    // =========================================================================
+    // 1. PENGATURAN TEMA (LIGHT / DARK MODE) & KRONOMETER AKADEMIK WIB
+    // =========================================================================
+    function applyThemeClass(theme) {
+      const htmlEl = document.documentElement;
+      const moonIcon = document.getElementById('icon-theme-moon');
+      const sunIcon = document.getElementById('icon-theme-sun');
+
+      if (theme === 'dark') {
+        htmlEl.classList.remove('light');
+        htmlEl.classList.add('dark');
+        if (moonIcon) moonIcon.classList.add('hidden');
+        if (sunIcon) sunIcon.classList.remove('hidden');
+      } else {
+        htmlEl.classList.remove('dark');
+        htmlEl.classList.add('light');
+        if (moonIcon) moonIcon.classList.remove('hidden');
+        if (sunIcon) sunIcon.classList.add('hidden');
+      }
+    }
+
+    function initTheme() {
+      let savedTheme = 'light';
+      try {
+        const stored = localStorage.getItem(THEME_KEY);
+        if (stored === 'dark' || stored === 'light') {
+          savedTheme = stored;
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          savedTheme = 'dark';
+        }
+      } catch (err) {
+        savedTheme = 'light';
+      }
+      applyThemeClass(savedTheme);
     }
 
     function toggleTheme() {
-      const isDark = !document.documentElement.classList.contains('dark');
-      document.documentElement.classList.toggle('dark', isDark);
-      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-      const moon = document.getElementById('icon-theme-moon');
-      const sun = document.getElementById('icon-theme-sun');
-      if (moon && sun) {
-        moon.classList.toggle('hidden', isDark);
-        sun.classList.toggle('hidden', !isDark);
+      const isCurrentlyDark = document.documentElement.classList.contains('dark');
+      const nextTheme = isCurrentlyDark ? 'light' : 'dark';
+      applyThemeClass(nextTheme);
+      try {
+        localStorage.setItem(THEME_KEY, nextTheme);
+      } catch (err) {
+        console.warn('Gagal menyimpan preferensi tema:', err);
       }
-      showToast(isDark ? 'Simulator Dark Mode aktif.' : 'Mode Terang aktif.');
+      showToast(nextTheme === 'dark' ? 'Mode Simulator Gelap diaktifkan.' : 'Mode Terang diaktifkan.');
     }
 
+    let clockIntervalId = null;
     function startLiveClocks() {
-      const updateClock = () => {
+      const updateClocks = () => {
         const now = new Date();
+        const dayStr = daysIndo[now.getDay()];
         const timeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} WIB`;
         const lecClock = document.getElementById('live-clock-lecturer');
         const stuClock = document.getElementById('live-clock-student');
-        if (lecClock) lecClock.textContent = timeStr;
+        if (lecClock) lecClock.textContent = `${dayStr}, ${timeStr}`;
         if (stuClock) stuClock.textContent = timeStr;
       };
-      updateClock();
-      setInterval(updateClock, 1000);
+      updateClocks();
+      if (clockIntervalId) clearInterval(clockIntervalId);
+      clockIntervalId = setInterval(updateClocks, 1000);
     }
 
     // =========================================================================
-    // 2. ISOLASI HAK AKSES PERAN & NAVIGASI VIEW / TAB
+    // 2. MANAJEMEN TAMPILAN TERISOLASI PERAN & NAVIGASI TAB
     // =========================================================================
-    function updateHeaderRoleIsolation(view) {
-      const statusEl = document.getElementById('header-session-status');
-      const toolsEl = document.getElementById('header-data-tools');
-      if (!statusEl) return;
+    function updateHeaderRoleIsolation(viewName) {
+      const statusBox = document.getElementById('header-session-status');
+      const dataTools = document.getElementById('header-data-tools');
 
-      if (view === 'lecturer') {
-        statusEl.innerHTML = `
-          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold bg-ocean-600/15 text-ocean-700 dark:text-sky-300 border border-ocean-500/30">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-            <span>Sesi Dosen: ${escapeHTML(state.activeLecturer.name)}</span>
-          </span>
-        `;
-        if (toolsEl) {
-          toolsEl.classList.remove('hidden');
-          toolsEl.classList.add('flex');
-        }
-      } else if (view === 'student') {
-        statusEl.innerHTML = `
-          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
-            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-            <span>Sesi Mahasiswa: ${escapeHTML(state.activeStudent.name)} (${escapeHTML(state.activeStudent.nit)})</span>
-          </span>
-        `;
-        // Sembunyikan menu Backup, Restore, dan Reset pada dasbor mahasiswa
-        if (toolsEl) {
-          toolsEl.classList.add('hidden');
-          toolsEl.classList.remove('flex');
-        }
-      } else {
-        statusEl.innerHTML = `
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-navy-950 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-800">
-            <i data-lucide="lock" class="w-3.5 h-3.5 text-ocean-600"></i>
-            <span>Gerbang Otentikasi Terisolasi</span>
-          </span>
-        `;
-        if (toolsEl) {
-          toolsEl.classList.add('hidden');
-          toolsEl.classList.remove('flex');
+      if (dataTools) {
+        if (viewName === 'lecturer') {
+          dataTools.classList.remove('hidden');
+          dataTools.classList.add('flex');
+        } else {
+          dataTools.classList.add('hidden');
+          dataTools.classList.remove('flex');
         }
       }
-      lucide.createIcons();
+
+      if (!statusBox) return;
+
+      if (viewName === 'lecturer') {
+        statusBox.innerHTML = `
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-ocean-50 dark:bg-ocean-600/20 border border-ocean-200 dark:border-ocean-500/30 text-xs font-bold text-ocean-800 dark:text-sky-300">
+            <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+            <span>Sesi Dosen: ${escapeHTML(state.activeLecturer.name)}</span>
+          </div>
+        `;
+      } else if (viewName === 'student') {
+        statusBox.innerHTML = `
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-teal-50 dark:bg-teal-600/20 border border-teal-200 dark:border-teal-500/30 text-xs font-bold text-teal-800 dark:text-teal-300">
+            <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+            <span>Mahasiswa: ${escapeHTML(state.activeStudent.name)} (${escapeHTML(state.activeStudent.nit)})</span>
+          </div>
+        `;
+      } else {
+        statusBox.innerHTML = `
+          <div class="px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-ocean-600 dark:text-sky-400"></i>
+            <span>Sesi Terisolasi • Poltekpel Sumbar</span>
+          </div>
+        `;
+      }
     }
 
-    function switchView(view) {
-      const vLogin = document.getElementById('view-login');
-      const vLec = document.getElementById('view-lecturer');
-      const vStu = document.getElementById('view-student');
-
-      vLogin.classList.toggle('hidden', view !== 'login');
-      vLec.classList.toggle('hidden', view !== 'lecturer');
-      vStu.classList.toggle('hidden', view !== 'student');
-
-      state.currentView = view;
-      updateHeaderRoleIsolation(view);
+    function switchView(viewName) {
+      const views = ['login', 'lecturer', 'student'];
+      const targetView = views.includes(viewName) ? viewName : 'login';
+      state.currentView = targetView;
       saveStateToStorage();
-      refreshAllViews();
 
-      if (view === 'student') {
+      views.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) {
+          if (v === targetView) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        }
+      });
+
+      updateHeaderRoleIsolation(targetView);
+
+      if (targetView === 'lecturer') {
+        refreshAllViews();
+        switchLecturerTab(state.activeLecturerTab || 'overview');
+      } else if (targetView === 'student') {
+        refreshAllViews();
         applyStudentPortalMode(state.studentPortalMode || 'pembelajaran');
+      } else {
+        selectLoginTab('lecturer');
+        lucide.createIcons();
       }
     }
 
     function switchLecturerTab(tabName) {
-      document.querySelectorAll('.lec-panel').forEach((el) => el.classList.add('hidden'));
-      const targetPanel = document.getElementById(`lec-panel-${tabName}`);
-      if (targetPanel) targetPanel.classList.remove('hidden');
+      state.activeLecturerTab = tabName;
+      document.querySelectorAll('.lec-panel').forEach((panel) => panel.classList.add('hidden'));
+      const activePanel = document.getElementById(`lec-panel-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
 
       document.querySelectorAll('.lec-tab-btn').forEach((btn) => {
         btn.className =
           'lec-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-800 hover:border-ocean-500/50 transition-all flex items-center gap-2';
       });
+
       const activeBtn = document.getElementById(`lec-tab-${tabName}`);
       if (activeBtn) {
         activeBtn.className =
           'lec-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap bg-gradient-to-r from-ocean-600 to-seafoam-600 text-white shadow-md shadow-ocean-600/20 transition-all flex items-center gap-2';
       }
+
       lucide.createIcons();
     }
 
     function applyStudentPortalMode(mode) {
-      state.studentPortalMode = mode === 'kit' ? 'kit' : 'pembelajaran';
+      const validMode = mode === 'kit' ? 'kit' : 'pembelajaran';
+      state.studentPortalMode = validMode;
       saveStateToStorage();
+
+      const badge = document.getElementById('stu-portal-mode-badge');
+      if (badge) {
+        badge.textContent =
+          validMode === 'kit' ? 'Layanan Aktif: KIT / Skripsi' : 'Layanan Aktif: Pembelajaran';
+      }
 
       const navPemb = document.getElementById('stu-nav-pembelajaran');
       const navKit = document.getElementById('stu-nav-kit');
-      const badge = document.getElementById('stu-portal-mode-badge');
-
-      const pembelajaranPanels = ['home', 'attendance', 'materials', 'grades'];
-      const kitPanels = ['guidance', 'sidang'];
-
-      if (state.studentPortalMode === 'kit') {
-        navPemb.classList.add('hidden');
-        navKit.classList.remove('hidden');
-        pembelajaranPanels.forEach((p) => {
-          const el = document.getElementById(`stu-panel-${p}`);
-          if (el) el.classList.add('hidden');
-        });
-        if (badge) {
-          badge.textContent = 'Layanan Aktif: KIT / Skripsi';
-          badge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-brass-500/15 text-brass-600 dark:text-brass-400 border border-brass-500/30';
+      if (navPemb && navKit) {
+        if (validMode === 'kit') {
+          navPemb.classList.add('hidden');
+          navKit.classList.remove('hidden');
+        } else {
+          navKit.classList.add('hidden');
+          navPemb.classList.remove('hidden');
         }
-        switchStudentTab('guidance');
-      } else {
-        navKit.classList.add('hidden');
-        navPemb.classList.remove('hidden');
-        kitPanels.forEach((p) => {
-          const el = document.getElementById(`stu-panel-${p}`);
-          if (el) el.classList.add('hidden');
-        });
-        if (badge) {
-          badge.textContent = 'Layanan Aktif: Pembelajaran';
-          badge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300 border border-ocean-500/30';
-        }
-        switchStudentTab('home');
       }
+
+      switchStudentTab(validMode === 'kit' ? 'guidance' : 'home');
     }
 
     function switchStudentTab(tabName) {
-      const allowedPembelajaran = ['home', 'attendance', 'materials', 'grades'];
-      const allowedKit = ['guidance', 'sidang'];
-      const currentMode = state.studentPortalMode || 'pembelajaran';
-
-      if (currentMode === 'pembelajaran' && !allowedPembelajaran.includes(tabName)) {
-        tabName = 'home';
-      } else if (currentMode === 'kit' && !allowedKit.includes(tabName)) {
-        tabName = 'guidance';
-      }
-
-      document.querySelectorAll('.stu-panel').forEach((el) => el.classList.add('hidden'));
-      const target = document.getElementById(`stu-panel-${tabName}`);
-      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.stu-panel').forEach((panel) => panel.classList.add('hidden'));
+      const activePanel = document.getElementById(`stu-panel-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
 
       document.querySelectorAll('.stu-tab-btn').forEach((btn) => {
         btn.className =
           'stu-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-800 hover:border-teal-500/50 transition-all flex items-center gap-2';
       });
+
       const activeBtn = document.getElementById(`stu-tab-${tabName}`);
       if (activeBtn) {
         activeBtn.className =
           'stu-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap bg-gradient-to-r from-seafoam-600 to-ocean-600 text-white shadow-md shadow-teal-600/20 transition-all flex items-center gap-2';
       }
+
       lucide.createIcons();
     }
 
     // =========================================================================
-    // 3. OTENTIKASI LOGIN DOSEN & MAHASISWA
+    // 3. KONTROL FORMULIR LOGIN & VALIDASI IDENTITAS AKADEMIK
     // =========================================================================
     function selectLoginTab(tab) {
-      const isLec = tab === 'lecturer';
-      document.getElementById('form-login-lecturer').classList.toggle('hidden', !isLec);
-      document.getElementById('form-login-student').classList.toggle('hidden', isLec);
+      const btnLec = document.getElementById('login-tab-lecturer');
+      const btnStu = document.getElementById('login-tab-student');
+      const formLec = document.getElementById('form-login-lecturer');
+      const formStu = document.getElementById('form-login-student');
+      if (!btnLec || !btnStu || !formLec || !formStu) return;
 
-      document.getElementById('login-tab-lecturer').className = isLec
-        ? 'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 bg-ocean-600 text-white shadow-sm transition-all'
-        : 'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5 transition-all';
-      document.getElementById('login-tab-student').className = !isLec
-        ? 'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 bg-teal-600 text-white shadow-sm transition-all'
-        : 'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+      if (tab === 'student') {
+        btnStu.className =
+          'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 bg-teal-600 text-white shadow-sm transition-all';
+        btnLec.className =
+          'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+        formLec.classList.add('hidden');
+        formStu.classList.remove('hidden');
+      } else {
+        btnLec.className =
+          'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 bg-ocean-600 text-white shadow-sm transition-all';
+        btnStu.className =
+          'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+        formStu.classList.add('hidden');
+        formLec.classList.remove('hidden');
+      }
+      lucide.createIcons();
     }
 
     function validateLecturerIdLive(val) {
-      const clean = val.replace(/\D/g, '');
+      const clean = String(val || '').replace(/\D/g, '');
       const badge = document.getElementById('lec-id-type-badge');
       const hint = document.getElementById('login-lec-id-hint');
+      if (!badge || !hint) return;
+
       if (clean.length === 10) {
-        badge.textContent = 'Format NIDN (10 Digit)';
-        hint.textContent = 'Terdeteksi sebagai Nomor Induk Dosen Nasional (NIDN).';
+        badge.textContent = 'NIDN (10 digit)';
+        badge.className = 'text-[10px] font-mono font-bold text-teal-300';
+        hint.textContent = 'Format NIDN 10 digit valid.';
       } else if (clean.length === 16) {
-        badge.textContent = 'Format NUPTK (16 Digit)';
-        hint.textContent = 'Terdeteksi sebagai Nomor Unik Pendidik dan Tenaga Kependidikan (NUPTK).';
-      } else {
+        badge.textContent = 'NUPTK (16 digit)';
+        badge.className = 'text-[10px] font-mono font-bold text-teal-300';
+        hint.textContent = 'Format NUPTK 16 digit valid.';
+      } else if (clean.length > 0) {
         badge.textContent = `${clean.length} digit`;
+        badge.className = 'text-[10px] font-mono font-bold text-amber-300';
         hint.textContent = 'Masukkan NIDN (10 digit) atau NUPTK (16 digit).';
+      } else {
+        badge.textContent = '10 / 16 digit';
+        badge.className = 'text-[10px] font-mono font-bold text-sky-300';
+        hint.textContent = 'Masukkan NIDN (10 digit) atau NUPTK (16 digit).';
+      }
+    }
+
+    function togglePasswordVisibility(inputId) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function openForgotPasswordModal(role) {
+      openUniversalModal(
+        `Pemulihan Akses ${role}`,
+        `Lupa Kata Sandi Akun ${role}?`,
+        `
+          <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p>Untuk menjaga keamanan data akademik dan isolasi sesi peran pada portal <strong>NADIMARITIM</strong>:</p>
+            <div class="p-3.5 rounded-2xl bg-ocean-50/70 dark:bg-ocean-600/10 border border-ocean-200 dark:border-ocean-500/25 space-y-1.5 text-xs">
+              ${
+                role === 'Mahasiswa'
+                  ? '<p><strong>Mahasiswa:</strong> Silakan hubungi Dosen Pengampu mata kuliah (<em>Asyhari Yasman, S.Tr.Pel., M.T.</em>) atau Administrator Prodi D-III Studi Nautika untuk melakukan reset kata sandi melalui menu <strong>Manajemen Akun & Pengguna</strong>.</p>'
+                  : '<p><strong>Dosen Pengampu:</strong> Silakan hubungi Koordinator Program Studi D-III Studi Nautika atau Administrator IT Poltekpel Sumatera Barat untuk verifikasi NIDN/NUPTK dan pembaruan kata sandi.</p>'
+              }
+            </div>
+            <div class="flex justify-end pt-2">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold">Mengerti</button>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    // =========================================================================
+    // 4. PAPAN PENGUMUMAN & KUIS CEPAT KELAS (LIVE POLLING)
+    // =========================================================================
+    function renderAnnouncements() {
+      const list = document.getElementById('announcements-list');
+      if (!list) return;
+
+      list.innerHTML = state.announcements.length
+        ? state.announcements
+            .map(
+              (ann) => `
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300">${escapeHTML(ann.category)}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-slate-400">${escapeHTML(ann.time)}</span>
+                    <button type="button" onclick="deleteAnnouncement('${escapeHTML(ann.id)}')" class="text-rose-500 hover:text-rose-700 text-[11px] font-bold" title="Hapus Pengumuman">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <h4 class="text-xs sm:text-sm font-extrabold text-navy-900 dark:text-white">${escapeHTML(ann.title)}</h4>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(ann.content)}</p>
+              </div>
+            `
+            )
+            .join('')
+        : `<p class="text-xs text-slate-400 text-center py-6">Belum ada pengumuman perkuliahan.</p>`;
+    }
+
+    function openAnnouncementModal() {
+      openUniversalModal(
+        'Papan Instruksi Kelas',
+        'Buat Pengumuman Perkuliahan Baru',
+        `
+          <form onsubmit="saveAnnouncement(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Kategori Pengumuman</label>
+              <select id="modal-ann-cat" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
+                <option value="Praktik Simulator">Praktik Simulator</option>
+                <option value="Jadwal Kuliah">Jadwal Kuliah</option>
+                <option value="Tugas & Kuis">Tugas & Kuis</option>
+                <option value="Tenggat KIT">Tenggat KIT</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Judul Pengumuman</label>
+              <input id="modal-ann-title" type="text" required placeholder="Contoh: Perubahan Jadwal Praktikum ECDIS..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Isi Instruksi</label>
+              <textarea id="modal-ann-content" rows="3" required placeholder="Tuliskan detail instruksi untuk mahasiswa..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold">Publikasikan</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveAnnouncement(e) {
+      e.preventDefault();
+      const now = new Date();
+      state.announcements.unshift({
+        id: 'ANN-' + Date.now(),
+        category: document.getElementById('modal-ann-cat').value,
+        title: document.getElementById('modal-ann-title').value.trim(),
+        content: document.getElementById('modal-ann-content').value.trim(),
+        time: `Hari Ini, ${pad2(now.getHours())}:${pad2(now.getMinutes())} WIB`
+      });
+      saveStateToStorage();
+      closeUniversalModal();
+      renderAnnouncements();
+      lucide.createIcons();
+      showToast('Pengumuman baru berhasil dipublikasikan!');
+    }
+
+    function deleteAnnouncement(annId) {
+      state.announcements = state.announcements.filter((a) => a.id !== annId);
+      saveStateToStorage();
+      renderAnnouncements();
+      lucide.createIcons();
+      showToast('Pengumuman dihapus.');
+    }
+
+    function getActiveQuiz() {
+      return state.quizzes.find((q) => q.id === state.activeQuizId) || state.quizzes[0];
+    }
+
+    function selectActiveQuiz(quizId) {
+      state.activeQuizId = quizId;
+      saveStateToStorage();
+      renderLiveQuiz();
+    }
+
+    function toggleLiveQuiz() {
+      state.liveQuizActive = !state.liveQuizActive;
+      saveStateToStorage();
+      renderLiveQuiz();
+      showToast(state.liveQuizActive ? 'Kuis cepat kelas diaktifkan!' : 'Kuis cepat kelas dijeda.');
+    }
+
+    function renderLiveQuiz() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+
+      const statusBadge = document.getElementById('lec-quiz-status-badge');
+      const totalRespEl = document.getElementById('lec-quiz-total-responses');
+      const selectorEl = document.getElementById('lec-quiz-selector');
+      const toggleBtn = document.getElementById('btn-toggle-live-quiz');
+      const questionDisplay = document.getElementById('lec-quiz-question-display');
+      const barsContainer = document.getElementById('lec-quiz-bars-container');
+
+      const totalVotes = (quiz.counts || []).reduce((acc, n) => acc + n, 0);
+
+      if (statusBadge) {
+        statusBadge.textContent = state.liveQuizActive ? 'Kuis Live Aktif' : 'Kuis Dijeda';
+        statusBadge.className = state.liveQuizActive
+          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300'
+          : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-navy-800 text-slate-600 dark:text-slate-300';
+      }
+
+      if (toggleBtn) {
+        toggleBtn.textContent = state.liveQuizActive ? 'Nonaktifkan Kuis' : 'Aktifkan Kuis';
+      }
+
+      if (totalRespEl) {
+        totalRespEl.textContent = `${totalVotes} Respon`;
+      }
+
+      if (selectorEl) {
+        selectorEl.innerHTML = state.quizzes
+          .map(
+            (q) =>
+              `<option value="${escapeHTML(q.id)}" ${q.id === quiz.id ? 'selected' : ''}>[${escapeHTML(q.courseCode)}] ${escapeHTML(q.question.slice(0, 68))}${q.question.length > 68 ? '...' : ''}</option>`
+          )
+          .join('');
+      }
+
+      if (questionDisplay) {
+        questionDisplay.textContent = `[${quiz.courseCode}] ${quiz.question}`;
+      }
+
+      if (barsContainer) {
+        barsContainer.innerHTML = quiz.options
+          .map((opt, idx) => {
+            const count = quiz.counts[idx] || 0;
+            const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+            const isCorrect = idx === quiz.correctIndex;
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border ${
+                isCorrect ? 'border-teal-500/40' : 'border-slate-200/80 dark:border-navy-800'
+              } space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-navy-900 dark:text-white">${escapeHTML(opt)} ${isCorrect ? '<span class="text-teal-600 dark:text-teal-400">(Kunci)</span>' : ''}</span>
+                  <span class="font-mono font-bold text-slate-500 shrink-0">${count} (${pct}%)</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
+                  <div class="h-full rounded-full ${isCorrect ? 'bg-teal-500' : 'bg-ocean-500'} transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Sinkronisasi ke Portal Mahasiswa
+      const stuBadge = document.getElementById('stu-live-quiz-badge');
+      const stuQText = document.getElementById('stu-quiz-question-text');
+      const stuOptsList = document.getElementById('stu-quiz-options-list');
+      const stuFeedback = document.getElementById('stu-quiz-feedback');
+      if (!stuOptsList) return;
+
+      if (!state.liveQuizActive) {
+        if (stuBadge) stuBadge.textContent = 'Menunggu Sesi Kuis';
+        if (stuQText) stuQText.textContent = 'Saat ini dosen pengampu belum mengaktifkan sesi kuis cepat kelas.';
+        stuOptsList.innerHTML = '';
+        if (stuFeedback) stuFeedback.classList.add('hidden');
+        return;
+      }
+
+      if (stuBadge) stuBadge.textContent = `Kuis Live • ${quiz.courseCode}`;
+      if (stuQText) stuQText.textContent = quiz.question;
+
+      const myAns = quiz.studentAnswers ? quiz.studentAnswers[state.activeStudent.nit] : undefined;
+      stuOptsList.innerHTML = quiz.options
+        .map((opt, idx) => {
+          const isSelected = myAns === idx;
+          return `
+            <button type="button" onclick="submitStudentQuizAnswer(${idx})" class="w-full text-left p-3 rounded-xl border text-xs font-semibold transition-all ${
+              isSelected
+                ? 'bg-ocean-600 text-white border-ocean-600 shadow-xs'
+                : 'bg-slate-50 dark:bg-navy-950 border-slate-200 dark:border-navy-800 hover:border-ocean-500'
+            }">
+              ${escapeHTML(opt)}
+            </button>
+          `;
+        })
+        .join('');
+
+      if (stuFeedback) {
+        if (myAns !== undefined) {
+          const isRight = myAns === quiz.correctIndex;
+          stuFeedback.classList.remove('hidden');
+          stuFeedback.className = isRight
+            ? 'p-3.5 rounded-2xl text-xs leading-relaxed bg-teal-600/15 text-teal-800 dark:text-teal-200 border border-teal-500/30'
+            : 'p-3.5 rounded-2xl text-xs leading-relaxed bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30';
+          stuFeedback.innerHTML = isRight
+            ? `<strong>Jawaban Tepat!</strong> Pilihan Anda sesuai dengan kunci jawaban dosen pengampu.`
+            : `<strong>Jawaban Tercatat.</strong> Kunci jawaban yang tepat adalah: <strong>${escapeHTML(quiz.options[quiz.correctIndex])}</strong>.`;
+        } else {
+          stuFeedback.classList.add('hidden');
+        }
       }
     }
 
     function handleLecturerLogin(e) {
       e.preventDefault();
-      const idInput = document.getElementById('login-lec-id').value.trim();
-      const passInput = document.getElementById('login-lec-pass').value;
+      // Sinkronkan ulang state terbaru dari localStorage agar akun yang baru dibuat di tab lain terbaca
+      state = loadStateFromStorage();
+
+      const idInput = document.getElementById('login-lec-id').value.replace(/\s+/g, '').trim();
+      const passInput = document.getElementById('login-lec-pass').value.trim();
       const errBox = document.getElementById('login-lec-error');
 
-      const found = state.lecturerAccounts.find(
-        (acc) => (acc.nidn === idInput || acc.nuptk === idInput) && acc.password === passInput
+      const matchedAccount = state.lecturerAccounts.find(
+        (acc) =>
+          (acc.nidn && String(acc.nidn).replace(/\s+/g, '') === idInput) ||
+          (acc.nuptk && String(acc.nuptk).replace(/\s+/g, '') === idInput)
       );
 
-      if (!found) {
-        errBox.textContent = 'NIDN/NUPTK atau kata sandi dosen tidak sesuai. Silakan periksa kembali.';
+      if (!matchedAccount) {
+        const isStudentNit = state.studentAccounts.some(
+          (s) => String(s.nit || '').replace(/\s+/g, '') === idInput
+        );
+        errBox.textContent = isStudentNit
+          ? 'Nomor induk ini terdaftar sebagai akun Mahasiswa. Silakan pilih tab "Login Mahasiswa" di atas.'
+          : `NIDN/NUPTK "${idInput}" tidak ditemukan di penyimpanan browser/profil ini. Pastikan Anda menggunakan browser/profil yang sama atau muat file Backup JSON.`;
         errBox.classList.remove('hidden');
         return;
       }
 
+      if (String(matchedAccount.password || '').trim() !== passInput) {
+        errBox.textContent = `Akun dosen atas nama ${matchedAccount.name} ditemukan, namun kata sandi tidak sesuai. Periksa kembali kata sandi Anda.`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const found = matchedAccount;
+
       errBox.classList.add('hidden');
       state.activeLecturer = {
-        nidn: found.nidn,
-        nuptk: found.nuptk || '',
+        nidn: String(found.nidn).trim(),
+        nuptk: String(found.nuptk || '').trim(),
         name: found.name,
-        loginMethod: found.nuptk === idInput ? 'NUPTK' : 'NIDN'
+        loginMethod:
+          found.nuptk && String(found.nuptk).replace(/\s+/g, '') === idInput ? 'NUPTK' : 'NIDN'
       };
       switchView('lecturer');
       showToast(`Selamat datang, ${found.name}`);
@@ -2434,264 +3019,64 @@
 
     function handleStudentLogin(e) {
       e.preventDefault();
-      const nitInput = document.getElementById('login-stu-nit').value.trim();
-      const passInput = document.getElementById('login-stu-pass').value;
+      // Sinkronkan ulang state terbaru dari localStorage agar akun mahasiswa baru langsung terbaca
+      state = loadStateFromStorage();
+
+      const nitInput = document.getElementById('login-stu-nit').value.replace(/\s+/g, '').trim();
+      const passInput = document.getElementById('login-stu-pass').value.trim();
       const errBox = document.getElementById('login-stu-error');
 
-      const found = state.studentAccounts.find((s) => s.nit === nitInput && s.password === passInput);
-      if (!found) {
-        errBox.textContent = 'NIT atau kata sandi mahasiswa tidak valid. Silakan hubungi dosen pengampu.';
+      const matchedStudent = state.studentAccounts.find(
+        (s) => s.nit && String(s.nit).replace(/\s+/g, '') === nitInput
+      );
+
+      if (!matchedStudent) {
+        const isLecturerId = state.lecturerAccounts.some(
+          (l) =>
+            (l.nidn && String(l.nidn).replace(/\s+/g, '') === nitInput) ||
+            (l.nuptk && String(l.nuptk).replace(/\s+/g, '') === nitInput)
+        );
+        errBox.textContent = isLecturerId
+          ? 'Nomor induk ini terdaftar sebagai akun Dosen. Silakan pilih tab "Login Dosen" di atas.'
+          : `NIT "${nitInput}" tidak ditemukan di penyimpanan browser/profil ini. Jika akun dibuat di profil Chrome/browser lain, silakan muat file Backup JSON terlebih dahulu.`;
         errBox.classList.remove('hidden');
         return;
       }
 
+      if (String(matchedStudent.password || '').trim() !== passInput) {
+        errBox.textContent = `Akun atas nama ${matchedStudent.name} (NIT: ${matchedStudent.nit}) ditemukan, tetapi kata sandi yang dimasukkan tidak sesuai. Periksa sandi pada menu Manajemen Akun Dosen.`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const found = matchedStudent;
+
       errBox.classList.add('hidden');
       state.activeStudent = {
-        nit: found.nit,
+        nit: String(found.nit).trim(),
         name: found.name,
         semester: found.semester || 'Semester IV',
         initials: found.initials || getInitialsFromName(found.name)
       };
-      state.studentPortalMode = runtimeFiles.loginSelectedStudentMode || 'pembelajaran';
+      const selectedModeRadio = document.querySelector('input[name="login_stu_mode"]:checked');
+      state.studentPortalMode = selectedModeRadio
+        ? selectedModeRadio.value
+        : runtimeFiles.loginSelectedStudentMode || 'pembelajaran';
       switchView('student');
       showToast(`Selamat datang, ${found.name} (${found.nit})`);
     }
-
-    function togglePasswordVisibility(inputId) {
-      const inp = document.getElementById(inputId);
-      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
-    }
-
-    function openForgotPasswordModal(role) {
-      openUniversalModal(
-        'Pemulihan Akses Akun',
-        `Bantuan Reset Kata Sandi ${role}`,
-        `
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Untuk menjaga keamanan kredensial akademik Program Studi D-III Studi Nautika, permintaan reset kata sandi <strong>${escapeHTML(role)}</strong> dilakukan melalui Koordinator Mata Kuliah / Dosen Pengampu pada menu <strong>Manajemen Akun & Pengguna</strong>.
-          </p>
-          <div class="flex justify-end pt-2">
-            <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold">Mengerti</button>
-          </div>
-        `
-      );
-    }
-
     function logoutUser() {
+      // Bersihkan input form login & pesan galat agar siap digunakan akun baru
+      ['login-lec-id', 'login-lec-pass', 'login-stu-nit', 'login-stu-pass'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      ['login-lec-error', 'login-stu-error'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
       switchView('login');
       showToast('Anda telah keluar dari sesi portal akademik.');
-    }
-
-    // =========================================================================
-    // 4. PENGUMUMAN, KUIS LIVE (CRUD), SKENARIO & TUGAS MAHASISWA
-    // =========================================================================
-    function renderAnnouncements() {
-      const box = document.getElementById('announcements-list');
-      if (!box) return;
-      box.innerHTML = state.announcements.length
-        ? state.announcements
-            .map(
-              (a) => `
-              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ocean-100 text-ocean-700 dark:bg-ocean-600/20 dark:text-sky-300">${escapeHTML(a.category)}</span>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-slate-400">${escapeHTML(a.time)}</span>
-                    <button type="button" onclick="deleteAnnouncement('${escapeHTML(a.id)}')" class="text-rose-500 hover:text-rose-600" title="Hapus Pengumuman">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                  </div>
-                </div>
-                <h4 class="text-xs sm:text-sm font-extrabold text-navy-900 dark:text-white">${escapeHTML(a.title)}</h4>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(a.content)}</p>
-              </div>
-            `
-            )
-            .join('')
-        : `<p class="text-xs text-slate-400 text-center py-6">Belum ada pengumuman aktif.</p>`;
-    }
-
-    function openAnnouncementModal() {
-      openUniversalModal(
-        'Papan Instruksi Perkuliahan',
-        'Publikasikan Pengumuman Baru',
-        `
-          <form onsubmit="saveAnnouncement(event)" class="space-y-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Kategori</label>
-              <select id="modal-ann-cat" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
-                <option value="Praktik Simulator">Praktik Simulator</option>
-                <option value="Info Perkuliahan">Info Perkuliahan</option>
-                <option value="Tenggat Tugas / KIT">Tenggat Tugas / KIT</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Judul Pengumuman</label>
-              <input id="modal-ann-title" type="text" required placeholder="Contoh: Jadwal Pengganti Praktikum Chart Room..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-semibold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Isi Instruksi</label>
-              <textarea id="modal-ann-content" rows="3" required placeholder="Tuliskan detail informasi untuk mahasiswa..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs"></textarea>
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold">Publikasikan</button>
-            </div>
-          </form>
-        `
-      );
-    }
-
-    function saveAnnouncement(e) {
-      e.preventDefault();
-      state.announcements.unshift({
-        id: 'ANN-' + Date.now(),
-        category: document.getElementById('modal-ann-cat').value,
-        title: document.getElementById('modal-ann-title').value.trim(),
-        content: document.getElementById('modal-ann-content').value.trim(),
-        time: 'Baru saja'
-      });
-      saveStateToStorage();
-      closeUniversalModal();
-      renderAnnouncements();
-      lucide.createIcons();
-      showToast('Pengumuman baru berhasil dipublikasikan.');
-    }
-
-    function deleteAnnouncement(id) {
-      state.announcements = state.announcements.filter((a) => a.id !== id);
-      saveStateToStorage();
-      renderAnnouncements();
-      lucide.createIcons();
-      showToast('Pengumuman dihapus.');
-    }
-
-    // --- Kuis Cepat Kelas (CRUD) ---
-    function getActiveQuiz() {
-      return state.quizzes.find((q) => q.id === state.activeQuizId) || state.quizzes[0];
-    }
-
-    function renderLiveQuiz() {
-      const quiz = getActiveQuiz();
-      const selector = document.getElementById('lec-quiz-selector');
-      if (selector) {
-        selector.innerHTML = state.quizzes
-          .map(
-            (q) =>
-              `<option value="${escapeHTML(q.id)}" ${q.id === state.activeQuizId ? 'selected' : ''}>[${escapeHTML(q.courseCode)}] ${escapeHTML(q.question.slice(0, 62))}...</option>`
-          )
-          .join('');
-      }
-
-      const statusBadge = document.getElementById('lec-quiz-status-badge');
-      const toggleBtn = document.getElementById('btn-toggle-live-quiz');
-      if (statusBadge) {
-        statusBadge.textContent = state.liveQuizActive ? 'Kuis Live Aktif' : 'Kuis Dijeda';
-        statusBadge.className = state.liveQuizActive
-          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300'
-          : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-navy-800 text-slate-500';
-      }
-      if (toggleBtn) {
-        toggleBtn.textContent = state.liveQuizActive ? 'Jeda Kuis' : 'Aktifkan Kuis';
-      }
-
-      if (!quiz) return;
-      const totalResp = quiz.counts.reduce((a, b) => a + b, 0);
-      const respEl = document.getElementById('lec-quiz-total-responses');
-      if (respEl) respEl.textContent = `${totalResp} Respon`;
-
-      const lecQDisplay = document.getElementById('lec-quiz-question-display');
-      if (lecQDisplay) {
-        lecQDisplay.textContent = `[${quiz.courseCode}] ${quiz.question}`;
-      }
-
-      const barsContainer = document.getElementById('lec-quiz-bars-container');
-      if (barsContainer) {
-        barsContainer.innerHTML = quiz.options
-          .map((opt, idx) => {
-            const count = quiz.counts[idx] || 0;
-            const pct = totalResp > 0 ? Math.round((count / totalResp) * 100) : 0;
-            const isCorrect = idx === quiz.correctIndex;
-            return `
-              <div class="p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border ${
-                isCorrect ? 'border-teal-500/40' : 'border-slate-200/80 dark:border-navy-800'
-              }">
-                <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span class="${isCorrect ? 'text-teal-700 dark:text-teal-300' : 'text-slate-700 dark:text-slate-200'}">
-                    ${escapeHTML(opt)} ${isCorrect ? '✓ (Kunci)' : ''}
-                  </span>
-                  <span class="font-mono text-slate-500">${count} (${pct}%)</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                  <div class="h-full rounded-full ${isCorrect ? 'bg-teal-500' : 'bg-ocean-500'}" style="width: ${pct}%"></div>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
-      }
-
-      // Render pada Portal Mahasiswa
-      const stuQText = document.getElementById('stu-quiz-question-text');
-      const stuQOpts = document.getElementById('stu-quiz-options-list');
-      const stuQBadge = document.getElementById('stu-live-quiz-badge');
-      const stuQFeed = document.getElementById('stu-quiz-feedback');
-      if (!stuQText || !stuQOpts) return;
-
-      if (!state.liveQuizActive) {
-        if (stuQBadge) stuQBadge.textContent = 'Sesi Kuis Dijeda Dosen';
-        stuQText.textContent = 'Belum ada kuis aktif saat ini. Menunggu instruksi dosen pengampu.';
-        stuQOpts.innerHTML = '';
-        if (stuQFeed) stuQFeed.classList.add('hidden');
-        return;
-      }
-
-      if (stuQBadge) stuQBadge.textContent = `Live • ${quiz.courseCode}`;
-      stuQText.textContent = quiz.question;
-      const myAns = quiz.studentAnswers ? quiz.studentAnswers[state.activeStudent.nit] : undefined;
-
-      stuQOpts.innerHTML = quiz.options
-        .map((opt, idx) => {
-          const selected = myAns === idx;
-          return `
-            <button type="button" onclick="submitStudentQuizAnswer(${idx})" class="w-full text-left p-3 rounded-2xl border text-xs font-bold transition-all ${
-              selected
-                ? 'bg-ocean-600 text-white border-ocean-600 shadow-sm'
-                : 'bg-slate-50 dark:bg-navy-950 border-slate-200 dark:border-navy-800 hover:border-ocean-500'
-            }">
-              ${escapeHTML(opt)}
-            </button>
-          `;
-        })
-        .join('');
-
-      if (stuQFeed) {
-        if (myAns !== undefined) {
-          const isRight = myAns === quiz.correctIndex;
-          stuQFeed.classList.remove('hidden');
-          stuQFeed.className = isRight
-            ? 'p-3.5 rounded-2xl text-xs leading-relaxed bg-teal-600/15 text-teal-800 dark:text-teal-200 border border-teal-500/30 font-semibold'
-            : 'p-3.5 rounded-2xl text-xs leading-relaxed bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30 font-semibold';
-          stuQFeed.textContent = isRight
-            ? 'Jawaban Anda tepat dan telah tercatat pada rekap kuis kelas!'
-            : `Jawaban Anda tercatat. Kunci jawaban yang benar adalah: ${quiz.options[quiz.correctIndex]}`;
-        } else {
-          stuQFeed.classList.add('hidden');
-        }
-      }
-    }
-
-    function selectActiveQuiz(quizId) {
-      state.activeQuizId = quizId;
-      saveStateToStorage();
-      renderLiveQuiz();
-    }
-
-    function toggleLiveQuiz() {
-      state.liveQuizActive = !state.liveQuizActive;
-      saveStateToStorage();
-      renderLiveQuiz();
-      showToast(state.liveQuizActive ? 'Kuis cepat kelas diaktifkan.' : 'Kuis cepat kelas dijeda.');
     }
 
     function openQuizModal(mode) {
@@ -5294,6 +5679,24 @@
       renderUserManagement();
     }
 
+    function copyAccountCredentials(idLabel, idValue, passwordValue, nameValue) {
+      const textToCopy = `Akun NadiMaritim — ${nameValue}\n${idLabel}: ${idValue}\nKata Sandi: ${passwordValue}`;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = textToCopy;
+      tempInput.setAttribute('readonly', '');
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Kredensial ${nameValue} (${idLabel}: ${idValue}) berhasil disalin!`);
+      } catch (err) {
+        showToast(`ID: ${idValue} | Sandi: ${passwordValue}`);
+      }
+      document.body.removeChild(tempInput);
+    }
+
     function renderUserManagement() {
       const statsGrid = document.getElementById('users-management-stats');
       const lecTbody = document.getElementById('lecturer-accounts-tbody');
@@ -5338,6 +5741,9 @@
                   <span>${isShown ? escapeHTML(acc.password) : '••••••••'}</span>
                   <button type="button" onclick="toggleRowPasswordVisibility('${passKey}')" class="text-slate-500 hover:text-ocean-600" title="Tampilkan / Sembunyikan Sandi">
                     <i data-lucide="${isShown ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="copyAccountCredentials('NIDN', '${escapeHTML(acc.nidn)}', '${escapeHTML(acc.password)}', '${escapeHTML(acc.name)}')" class="text-slate-500 hover:text-teal-600" title="Salin NIDN & Kata Sandi">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
               </td>
@@ -5411,6 +5817,9 @@
                       <button type="button" onclick="toggleRowPasswordVisibility('${passKey}')" class="text-slate-500 hover:text-ocean-600" title="Tampilkan / Sembunyikan Sandi">
                         <i data-lucide="${isShown ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
                       </button>
+                      <button type="button" onclick="copyAccountCredentials('NIT', '${escapeHTML(stu.nit)}', '${escapeHTML(stu.password)}', '${escapeHTML(stu.name)}')" class="text-slate-500 hover:text-teal-600" title="Salin NIT & Kata Sandi">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      </button>
                     </div>
                   </td>
                   <td class="py-3 px-4 text-center">
@@ -5449,7 +5858,8 @@
         'Otoritas Tenaga Pendidik',
         isEdit ? 'Edit Profil & Kata Sandi Dosen' : 'Tambahkan Akun Dosen Pengampu',
         `
-          <form onsubmit="saveLecturerAccount(event, '${mode}', ${index})" class="space-y-3.5">
+          <form onsubmit="saveLecturerAccount(event, '${mode}', ${index}, false)" class="space-y-3.5">
+            <div id="modal-lec-acc-error" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-300"></div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Nama Lengkap & Gelar Akademik</label>
               <input id="modal-lec-acc-name" type="text" required value="${escapeHTML(item.name)}" placeholder="Contoh: Capt. Hendra Wijaya, M.Mar." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-semibold" />
@@ -5468,20 +5878,33 @@
               <label class="block text-xs font-bold text-slate-500 mb-1">Kata Sandi Login</label>
               <input id="modal-lec-acc-pass" type="text" required value="${escapeHTML(item.password)}" placeholder="Minimal 6 karakter..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs font-bold" />
             </div>
-            <div class="flex justify-end gap-2 pt-2">
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
               <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold">${isEdit ? 'Simpan Perubahan' : 'Tambahkan Akun'}</button>
+              ${
+                !isEdit
+                  ? `<button type="button" onclick="submitLecturerAccountAddAnother()" class="px-4 py-2 rounded-xl bg-ocean-600/15 hover:bg-ocean-600/25 text-ocean-700 dark:text-sky-300 border border-ocean-500/30 text-xs font-bold transition-all">Simpan &amp; Tambah Lagi</button>`
+                  : ''
+              }
+              <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold">${isEdit ? 'Simpan Perubahan' : 'Tambahkan Akun'}</button>
             </div>
           </form>
         `
       );
     }
 
-    function saveLecturerAccount(e, mode, index) {
-      e.preventDefault();
+    function submitLecturerAccountAddAnother() {
+      const form = document.querySelector('#umodal-body form');
+      if (form && form.reportValidity()) {
+        saveLecturerAccount(null, 'add', -1, true);
+      }
+    }
+
+    function saveLecturerAccount(e, mode, index, keepOpen = false) {
+      if (e) e.preventDefault();
+      const errBox = document.getElementById('modal-lec-acc-error');
       const name = document.getElementById('modal-lec-acc-name').value.trim();
-      const nidn = document.getElementById('modal-lec-acc-nidn').value.trim();
-      const nuptk = document.getElementById('modal-lec-acc-nuptk').value.trim();
+      const nidn = document.getElementById('modal-lec-acc-nidn').value.replace(/\s+/g, '').trim();
+      const nuptk = document.getElementById('modal-lec-acc-nuptk').value.replace(/\s+/g, '').trim();
       const password = document.getElementById('modal-lec-acc-pass').value.trim();
 
       if (mode === 'edit' && index >= 0) {
@@ -5497,7 +5920,11 @@
       } else {
         const exists = state.lecturerAccounts.some((a) => a.nidn === nidn || (nuptk && a.nuptk === nuptk));
         if (exists) {
-          showToast('Gagal: NIDN atau NUPTK sudah terdaftar pada akun dosen lain.');
+          if (errBox) {
+            errBox.textContent = `NIDN (${nidn}) atau NUPTK sudah terdaftar pada akun dosen lain.`;
+            errBox.classList.remove('hidden');
+          }
+          showToast('Gagal: NIDN atau NUPTK sudah terdaftar.');
           return;
         }
         state.lecturerAccounts.push({ nidn, nuptk, password, name });
@@ -5505,8 +5932,13 @@
       }
 
       saveStateToStorage();
-      closeUniversalModal();
       refreshAllViews();
+
+      if (keepOpen && mode === 'add') {
+        openLecturerAccountModal('add');
+      } else {
+        closeUniversalModal();
+      }
     }
 
     function confirmDeleteLecturerAccount(index) {
@@ -5551,11 +5983,12 @@
         'Manajemen Akun Peserta Didik',
         isEdit ? `Edit Akun Mahasiswa • ${item.nit}` : 'Tambahkan Akun Mahasiswa Baru',
         `
-          <form onsubmit="saveStudentAccount(event, '${mode}', ${index})" class="space-y-3.5">
+          <form onsubmit="saveStudentAccount(event, '${mode}', ${index}, false)" class="space-y-3.5">
+            <div id="modal-stu-acc-error" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-300"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Nomor Induk (NIT)</label>
-                <input id="modal-stu-acc-nit" type="text" inputmode="numeric" required value="${escapeHTML(item.nit)}" placeholder="Contoh: 240104025" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs font-bold" />
+                <input id="modal-stu-acc-nit" type="text" inputmode="numeric" required value="${escapeHTML(item.nit)}" oninput="autoSyncStudentDefaultPass(this.value, ${isEdit})" placeholder="Contoh: 240104025" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs font-bold" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Semester Aktif</label>
@@ -5571,7 +6004,10 @@
               <input id="modal-stu-acc-name" type="text" required value="${escapeHTML(item.name)}" placeholder="Nama lengkap sesuai data akademik..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Kata Sandi Login</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-500">Kata Sandi Login</label>
+                <span class="text-[11px] text-slate-400">Otomatis mengikuti NIT atau ubah manual</span>
+              </div>
               <input id="modal-stu-acc-pass" type="text" required value="${escapeHTML(item.password)}" placeholder="Masukkan kata sandi..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs font-bold" />
             </div>
             ${
@@ -5582,8 +6018,13 @@
                   </label>`
                 : ''
             }
-            <div class="flex justify-end gap-2 pt-2">
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
               <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
+              ${
+                !isEdit
+                  ? `<button type="button" onclick="submitStudentAccountAddAnother()" class="px-4 py-2 rounded-xl bg-teal-600/15 hover:bg-teal-600/25 text-teal-700 dark:text-teal-300 border border-teal-500/30 text-xs font-bold transition-all">Simpan &amp; Tambah Lagi</button>`
+                  : ''
+              }
               <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">${isEdit ? 'Simpan Perubahan' : 'Buat Akun Mahasiswa'}</button>
             </div>
           </form>
@@ -5591,9 +6032,26 @@
       );
     }
 
-    function saveStudentAccount(e, mode, index) {
-      e.preventDefault();
-      const nit = document.getElementById('modal-stu-acc-nit').value.trim();
+    function autoSyncStudentDefaultPass(nitVal, isEdit) {
+      if (isEdit) return;
+      const clean = String(nitVal || '').replace(/\s+/g, '').trim();
+      const passInp = document.getElementById('modal-stu-acc-pass');
+      if (passInp && clean.length >= 4) {
+        passInp.value = `mhs${clean.slice(-4)}`;
+      }
+    }
+
+    function submitStudentAccountAddAnother() {
+      const form = document.querySelector('#umodal-body form');
+      if (form && form.reportValidity()) {
+        saveStudentAccount(null, 'add', -1, true);
+      }
+    }
+
+    function saveStudentAccount(e, mode, index, keepOpen = false) {
+      if (e) e.preventDefault();
+      const errBox = document.getElementById('modal-stu-acc-error');
+      const nit = document.getElementById('modal-stu-acc-nit').value.replace(/\s+/g, '').trim();
       const name = document.getElementById('modal-stu-acc-name').value.trim();
       const semester = document.getElementById('modal-stu-acc-sem').value;
       const password = document.getElementById('modal-stu-acc-pass').value.trim();
@@ -5618,6 +6076,10 @@
       } else {
         const exists = state.studentAccounts.some((s) => s.nit === nit);
         if (exists) {
+          if (errBox) {
+            errBox.textContent = `NIT ${nit} sudah terdaftar pada sistem. Gunakan NIT berbeda atau edit akun yang sudah ada.`;
+            errBox.classList.remove('hidden');
+          }
           showToast(`Gagal: NIT ${nit} sudah terdaftar pada sistem.`);
           return;
         }
@@ -5644,8 +6106,37 @@
       }
 
       saveStateToStorage();
-      closeUniversalModal();
       refreshAllViews();
+
+      if (keepOpen && mode === 'add') {
+        openStudentAccountModal('add');
+      } else if (mode === 'add') {
+        openUniversalModal(
+          'Akun Mahasiswa Berhasil Dibuat',
+          `${name} (NIT: ${nit})`,
+          `
+            <div class="space-y-3.5 text-xs">
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Akun mahasiswa telah tersimpan dan siap digunakan pada tab <strong>Login Mahasiswa</strong> di browser/profil ini:
+              </p>
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 font-mono space-y-1.5">
+                <div class="flex justify-between"><span class="text-slate-500">Nama Lengkap:</span><strong class="text-navy-900 dark:text-white">${escapeHTML(name)}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Nomor Induk (NIT):</span><strong class="text-ocean-600 dark:text-sky-400">${escapeHTML(nit)}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Kata Sandi Login:</span><strong class="text-teal-600 dark:text-teal-400">${escapeHTML(password)}</strong></div>
+              </div>
+              <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <button type="button" onclick="copyAccountCredentials('NIT', '${escapeHTML(nit)}', '${escapeHTML(password)}', '${escapeHTML(name)}')" class="px-4 py-2 rounded-xl bg-ocean-600/15 hover:bg-ocean-600 text-ocean-700 hover:text-white dark:text-sky-300 font-bold flex items-center gap-1.5 transition-all">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Salin NIT &amp; Kata Sandi</span>
+                </button>
+                <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">Selesai</button>
+              </div>
+            </div>
+          `
+        );
+      } else {
+        closeUniversalModal();
+      }
     }
 
     function confirmDeleteStudentAccount(index) {
@@ -5688,6 +6179,276 @@
       showToast('Daftar akun Dosen & Mahasiswa berhasil diekspor ke CSV.');
     }
 
+    // --- Impor Massal Akun Mahasiswa & Dosen (CSV / Copy-Paste Excel) ---
+    let parsedBulkAccounts = [];
+
+    function openBulkImportAccountsModal(defaultRole = 'student') {
+      parsedBulkAccounts = [];
+      openUniversalModal(
+        'Impor Massal Pengguna',
+        'Tambahkan Banyak Akun Sekaligus (CSV / Tempel dari Excel)',
+        `
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Jenis Akun yang Diimpor</label>
+                <select id="bulk-acc-role" onchange="onBulkRoleChange()" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs font-bold">
+                  <option value="student" ${defaultRole === 'student' ? 'selected' : ''}>Akun Mahasiswa (NIT, Nama, Semester, Sandi)</option>
+                  <option value="lecturer" ${defaultRole === 'lecturer' ? 'selected' : ''}>Akun Dosen (NIDN, NUPTK, Nama &amp; Gelar, Sandi)</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-end">
+                <button type="button" onclick="downloadBulkAccountTemplate()" class="w-full py-2 px-3.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:border-ocean-500 border border-slate-200 dark:border-navy-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-ocean-600 dark:text-sky-400"></i>
+                  <span>Unduh Template CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-ocean-50/70 dark:bg-ocean-600/10 border border-ocean-200/80 dark:border-ocean-500/25 space-y-1">
+              <p id="bulk-format-guide" class="text-xs font-bold text-navy-900 dark:text-white"></p>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300">
+                Anda dapat mengunggah file <strong>.csv</strong> atau langsung menyalin (<em>Copy-Paste</em>) baris sel dari <strong>Microsoft Excel / Google Sheets</strong> ke kolom di bawah ini.
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Unggah File CSV (Opsional)</label>
+              <input type="file" accept=".csv,.txt" onchange="handleBulkCsvFileUpload(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy-900 file:text-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Data Baris Akun (Satu Baris per Pengguna)</label>
+              <textarea id="bulk-acc-raw" rows="5" oninput="parseBulkAccountInput()" placeholder="" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 font-mono text-xs leading-relaxed"></textarea>
+            </div>
+
+            <div id="bulk-sync-gb-wrap">
+              <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input id="bulk-stu-sync-gb" type="checkbox" checked class="rounded accent-teal-600" />
+                <span>Otomatis daftarkan seluruh mahasiswa baru ke Buku Nilai mata kuliah aktif</span>
+              </label>
+            </div>
+
+            <div id="bulk-preview-container" class="space-y-2"></div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-navy-800">
+              <button type="button" onclick="closeUniversalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-xs font-bold">Batal</button>
+              <button type="button" id="btn-execute-bulk-import" onclick="executeBulkImportAccounts()" disabled class="px-4 py-2 rounded-xl bg-teal-600 disabled:opacity-40 hover:bg-teal-700 text-white text-xs font-bold transition-all">
+                Impor Akun Valid (0)
+              </button>
+            </div>
+          </div>
+        `
+      );
+      onBulkRoleChange();
+    }
+
+    function onBulkRoleChange() {
+      const role = document.getElementById('bulk-acc-role')?.value || 'student';
+      const guide = document.getElementById('bulk-format-guide');
+      const rawInp = document.getElementById('bulk-acc-raw');
+      const gbWrap = document.getElementById('bulk-sync-gb-wrap');
+      if (!guide || !rawInp) return;
+
+      if (role === 'lecturer') {
+        guide.textContent = 'Format Kolom Dosen: NIDN (10 digit), NUPTK (16 digit / -), Nama Lengkap & Gelar, Kata Sandi';
+        rawInp.placeholder = '0012048801, 7444766667130122, Capt. Hendra Wijaya M.Mar., dosen123\n0024099002, -, Rina Marlina S.Tr.Pel. M.T., dosen456';
+        if (gbWrap) gbWrap.classList.add('hidden');
+      } else {
+        guide.textContent = 'Format Kolom Mahasiswa: NIT, Nama Lengkap, Semester (opsional), Kata Sandi (opsional)';
+        rawInp.placeholder = '240104025, Dedi Kurniawan, Semester IV, mhs4025\n240104026, Eka Putri Rahayu, Semester IV, mhs4026';
+        if (gbWrap) gbWrap.classList.remove('hidden');
+      }
+      parseBulkAccountInput();
+    }
+
+    function downloadBulkAccountTemplate() {
+      const role = document.getElementById('bulk-acc-role')?.value || 'student';
+      if (role === 'lecturer') {
+        downloadCSV('template_impor_dosen_nadimaritim.csv', [
+          ['NIDN', 'NUPTK', 'Nama Lengkap & Gelar', 'Kata Sandi'],
+          ['0012048801', '7444766667130122', 'Capt. Hendra Wijaya, M.Mar.', 'dosen123'],
+          ['0024099002', '-', 'Rina Marlina, S.Tr.Pel., M.T.', 'dosen456']
+        ]);
+      } else {
+        downloadCSV('template_impor_mahasiswa_nadimaritim.csv', [
+          ['NIT', 'Nama Lengkap', 'Semester', 'Kata Sandi'],
+          ['240104025', 'Dedi Kurniawan', 'Semester IV', 'mhs4025'],
+          ['240104026', 'Eka Putri Rahayu', 'Semester IV', 'mhs4026']
+        ]);
+      }
+      showToast('Template CSV berhasil diunduh.');
+    }
+
+    function handleBulkCsvFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rawInp = document.getElementById('bulk-acc-raw');
+        if (rawInp && typeof reader.result === 'string') {
+          rawInp.value = reader.result.trim();
+          parseBulkAccountInput();
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function parseBulkAccountInput() {
+      const role = document.getElementById('bulk-acc-role')?.value || 'student';
+      const raw = document.getElementById('bulk-acc-raw')?.value || '';
+      const previewBox = document.getElementById('bulk-preview-container');
+      const submitBtn = document.getElementById('btn-execute-bulk-import');
+      if (!previewBox || !submitBtn) return;
+
+      const lines = raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      parsedBulkAccounts = [];
+      const seenIds = new Set();
+
+      lines.forEach((line, idx) => {
+        const delimiter = line.includes('\t') ? '\t' : line.includes(';') ? ';' : ',';
+        const cols = line.split(delimiter).map((c) => c.replace(/^["']|["']$/g, '').trim());
+
+        // Lewati baris header jika ada
+        if (idx === 0 && /^(nidn|nit|no|nomor)/i.test(cols[0])) return;
+
+        if (role === 'lecturer') {
+          const nidn = (cols[0] || '').replace(/\s+/g, '');
+          const nuptkRaw = (cols[1] || '').replace(/\s+/g, '');
+          const nuptk = nuptkRaw === '-' ? '' : nuptkRaw;
+          const name = cols[2] || '';
+          const password = cols[3] || (nidn ? `dosen${nidn.slice(-4)}` : 'dosen123');
+
+          let status = 'Siap Diimpor';
+          let valid = true;
+          if (!nidn || !name) {
+            status = 'Data Tidak Lengkap';
+            valid = false;
+          } else if (
+            state.lecturerAccounts.some((l) => l.nidn === nidn || (nuptk && l.nuptk === nuptk)) ||
+            seenIds.has(nidn)
+          ) {
+            status = 'Duplikat NIDN/NUPTK';
+            valid = false;
+          }
+
+          if (valid) seenIds.add(nidn);
+          parsedBulkAccounts.push({ role: 'lecturer', nidn, nuptk, name, password, status, valid });
+        } else {
+          const nit = (cols[0] || '').replace(/\s+/g, '');
+          const name = cols[1] || '';
+          const semester = cols[2] || 'Semester IV';
+          const password = cols[3] || (nit.length >= 4 ? `mhs${nit.slice(-4)}` : 'mhs123');
+
+          let status = 'Siap Diimpor';
+          let valid = true;
+          if (!nit || !name) {
+            status = 'Data Tidak Lengkap';
+            valid = false;
+          } else if (state.studentAccounts.some((s) => s.nit === nit) || seenIds.has(nit)) {
+            status = 'NIT Sudah Terdaftar';
+            valid = false;
+          }
+
+          if (valid) seenIds.add(nit);
+          parsedBulkAccounts.push({ role: 'student', nit, name, semester, password, status, valid });
+        }
+      });
+
+      const validCount = parsedBulkAccounts.filter((item) => item.valid).length;
+      submitBtn.disabled = validCount === 0;
+      submitBtn.textContent = `Impor Akun Valid (${validCount})`;
+
+      if (!parsedBulkAccounts.length) {
+        previewBox.innerHTML = '';
+        return;
+      }
+
+      previewBox.innerHTML = `
+        <div class="text-xs font-bold text-navy-900 dark:text-white flex items-center justify-between">
+          <span>Pratinjau Data Terbaca (${parsedBulkAccounts.length} baris)</span>
+          <span class="text-teal-600 dark:text-teal-400">${validCount} valid • ${parsedBulkAccounts.length - validCount} dilewati</span>
+        </div>
+        <div class="max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-navy-800">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead class="bg-slate-100 dark:bg-navy-950 text-slate-500 font-bold">
+              <tr>
+                <th class="py-1.5 px-3">${role === 'lecturer' ? 'NIDN' : 'NIT'}</th>
+                <th class="py-1.5 px-3">Nama Lengkap</th>
+                <th class="py-1.5 px-3">Kata Sandi</th>
+                <th class="py-1.5 px-3 text-right">Validasi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-navy-800">
+              ${parsedBulkAccounts
+                .map(
+                  (row) => `
+                  <tr>
+                    <td class="py-1.5 px-3 font-mono font-bold">${escapeHTML(row.nidn || row.nit || '-')}</td>
+                    <td class="py-1.5 px-3 font-semibold">${escapeHTML(row.name || '-')}</td>
+                    <td class="py-1.5 px-3 font-mono">${escapeHTML(row.password)}</td>
+                    <td class="py-1.5 px-3 text-right font-bold ${row.valid ? 'text-teal-600 dark:text-teal-400' : 'text-rose-500'}">${escapeHTML(row.status)}</td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function executeBulkImportAccounts() {
+      const validItems = parsedBulkAccounts.filter((item) => item.valid);
+      if (!validItems.length) return;
+
+      const syncGb = document.getElementById('bulk-stu-sync-gb')?.checked;
+
+      validItems.forEach((item) => {
+        if (item.role === 'lecturer') {
+          state.lecturerAccounts.push({
+            nidn: item.nidn,
+            nuptk: item.nuptk,
+            password: item.password,
+            name: item.name
+          });
+        } else {
+          state.studentAccounts.push({
+            nit: item.nit,
+            password: item.password,
+            name: item.name,
+            semester: item.semester,
+            initials: getInitialsFromName(item.name)
+          });
+
+          if (syncGb) {
+            Object.keys(state.gradebook).forEach((code) => {
+              if (!state.gradebook[code].some((r) => r.nit === item.nit)) {
+                state.gradebook[code].push({
+                  nit: item.nit,
+                  name: item.name,
+                  attendance: 100,
+                  assignment: 80,
+                  simulator: 80,
+                  uts: 80,
+                  uas: 80
+                });
+              }
+            });
+          }
+        }
+      });
+
+      saveStateToStorage();
+      closeUniversalModal();
+      refreshAllViews();
+      showToast(`${validItems.length} akun baru berhasil diimpor & langsung siap digunakan untuk login!`);
+    }
+
     // =========================================================================
     // 11. PEMBARUAN HEADER & KPI UTAMA
     // =========================================================================
@@ -5699,9 +6460,14 @@
       const activeId = lec.loginMethod === 'NUPTK' ? lec.nuptk : lec.nidn;
       if (badgeEl) badgeEl.textContent = `${lec.loginMethod}: ${activeId}`;
 
+      const stuCountEl = document.getElementById('kpi-lec-students');
+      if (stuCountEl) {
+        stuCountEl.textContent = `${state.studentAccounts.length} Mahasiswa`;
+      }
+
       const coursesCountEl = document.getElementById('kpi-lec-courses-count');
       if (coursesCountEl) {
-        coursesCountEl.textContent = `${state.schedules.length} Jadwal Perkuliahan Aktif`;
+        coursesCountEl.textContent = `${state.lecturerAccounts.length} Dosen • Kelola & Tambah Akun →`;
       }
 
       const allRows = Object.values(state.gradebook).flat();
@@ -5797,6 +6563,15 @@
     // =========================================================================
     // 13. INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
     // =========================================================================
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        state = loadStateFromStorage();
+        if (state.currentView !== 'login') {
+          refreshAllViews();
+        }
+      }
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
       initTheme();
       startLiveClocks();
@@ -5808,6 +6583,7 @@
 
       const initialView = state.currentView || 'login';
       switchView(initialView);
+      initSupabaseCloudSync(false);
     });
   </script>
 </body>
